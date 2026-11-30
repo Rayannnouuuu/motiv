@@ -18,6 +18,7 @@ import { Screen } from '../../ui/Screen'
 import { Switch } from '../../ui/Switch'
 import { TileRow } from '../../ui/Tile'
 import { dayLabel, km } from '../marathon/format'
+import { RestartPlan } from '../marathon/RestartPlan'
 import { useMarathon } from '../marathon/useMarathon'
 import { useStartPlanned } from '../marathon/useStartPlanned'
 import { DaySheet, type Chip } from './DaySheet'
@@ -190,9 +191,12 @@ export function WeekPage() {
                 className="mt-2 h-1.5"
               />
             </div>
-            <Link to="/plan/course" className="hit tap t-subhead self-start font-semibold text-sport">
-              Voir le plan
-            </Link>
+            <div className="flex flex-col gap-1">
+              <Link to="/plan/course" className="hit tap t-subhead self-start font-semibold text-sport">
+                Voir le plan
+              </Link>
+              <RestartPlan mk={mk} />
+            </div>
           </Hero>
         ) : (
           <Hero

@@ -186,3 +186,4 @@ Pour reprendre une session : lire `docs/REFONTE.md` (le cahier des charges), pui
 - [x] Lot 29 — Recommencer le plan marathon aujourd’hui, à ton niveau du moment (Plan › Marathon) : en ligne.
 - [x] Lot 30 — Plus de séances de 2,5 km : aucune sortie sous 4 km, sortie longue de 6 km au moins, départ à 20 km par semaine ; recommencer ne fait plus descendre de niveau : en ligne.
 - [x] Lot 31 — La muscu jamais le même jour qu’une course : en ligne.
+- [ ] Lot 32 — « Repartir de zéro aujourd’hui » dans l’onglet Plan et en haut de Plan › Marathon : sur l’essai, en attente de validation.
