@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useSpace } from '../../app/space'
 import { Icon } from '../../design/icons'
 import { Group, Row } from '../../ui/List'
 import { Screen } from '../../ui/Screen'
@@ -66,6 +67,15 @@ function Rituals() {
   )
 }
 
+function Spaces() {
+  const { guitarShown, showGuitar } = useSpace()
+  return (
+    <Group header="Espaces" footer="Masqué, l'appli s'ouvre directement sur le sport. Tes données de guitare restent là : rien n'est supprimé.">
+      <SwitchRow title="Espace Guitare" checked={guitarShown} onChange={showGuitar} />
+    </Group>
+  )
+}
+
 /** Moi › Sauvegarde et réglages. */
 export function SettingsPage() {
   const back = (
@@ -79,6 +89,7 @@ export function SettingsPage() {
       <div className="flex flex-col gap-6 pb-4">
         <BackupSection />
         <ThemePicker />
+        <Spaces />
         <Rituals />
         <Group>
           <Row title="Version" detail={VERSION} />

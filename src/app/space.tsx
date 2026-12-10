@@ -7,6 +7,8 @@ import type { Domain } from '../domain/types'
 export type Space = Domain
 
 const KEY = 'motiv.space.v1'
+/** Guitare masquée par défaut (lot 33) ; « shown » la remontre. Réglage de l'appareil, comme le thème. */
+const GUITAR_KEY = 'motiv.guitar.v1'
 
 interface SpaceValue {
   /** L'espace en cours ; null : tout est montré (hors appli, dans les tests d'un écran seul). */
@@ -14,14 +16,25 @@ interface SpaceValue {
   /** Aucun espace choisi depuis l'ouverture : l'écran de choix s'affiche. */
   choosing: boolean
   choose: (s: Space) => void
+  /** L'espace Guitare est visible (sinon l'appli s'ouvre sur le sport, sans écran de choix ni bascule). */
+  guitarShown: boolean
+  showGuitar: (on: boolean) => void
 }
 
-const SpaceContext = createContext<SpaceValue>({ space: null, choosing: false, choose: () => {} })
+const SpaceContext = createContext<SpaceValue>({ space: null, choosing: false, choose: () => {}, guitarShown: true, showGuitar: () => {} })
 
 export const useSpace = () => useContext(SpaceContext)
 
 /** Ce qui appartient à un univers se montre dans son espace (ou partout, sans espace). */
 export const inSpace = (space: Space | null, domain: Domain) => space === null || space === domain
+
+const readGuitarShown = () => {
+  try {
+    return localStorage.getItem(GUITAR_KEY) === 'shown'
+  } catch {
+    return false
+  }
+}
 
 const read = (): Space | null => {
   try {
@@ -36,8 +49,9 @@ const read = (): Space | null => {
  * L'espace choisi vit le temps de l'ouverture : l'appli fermée puis rouverte redemande Sport ou Guitare ;
  * un rechargement (nouvelle version) garde le choix.
  */
-export function SpaceProvider({ children, initial }: { children: ReactNode; initial?: Space }) {
+export function SpaceProvider({ children, initial, guitar }: { children: ReactNode; initial?: Space; guitar?: boolean }) {
   const [space, setSpace] = useState<Space | null>(() => initial ?? read())
+  const [guitarShown, setGuitarShown] = useState(() => guitar ?? readGuitarShown())
   const choose = useCallback((s: Space) => {
     try {
       sessionStorage.setItem(KEY, s)
@@ -46,7 +60,21 @@ export function SpaceProvider({ children, initial }: { children: ReactNode; init
     }
     setSpace(s)
   }, [])
-  return <SpaceContext.Provider value={{ space, choosing: space === null, choose }}>{children}</SpaceContext.Provider>
+  // Masquer ou remontrer la guitare laisse dans l'espace Sport (rien n'est supprimé).
+  const showGuitar = useCallback(
+    (on: boolean) => {
+      try {
+        localStorage.setItem(GUITAR_KEY, on ? 'shown' : 'hidden')
+      } catch {
+        // stockage indisponible : le réglage tient jusqu'au rechargement
+      }
+      setGuitarShown(on)
+      choose('sport')
+    },
+    [choose],
+  )
+  const current = guitarShown ? space : 'sport'
+  return <SpaceContext.Provider value={{ space: current, choosing: current === null, choose, guitarShown, showGuitar }}>{children}</SpaceContext.Provider>
 }
 
 const LABEL: Record<Space, string> = { sport: 'Sport', guitar: 'Guitare' }
@@ -108,9 +136,9 @@ export function SpaceChooser() {
 
 /** En haut des écrans d'un espace : l'espace où l'on est ; un toucher passe à l'autre. */
 export function SpaceSwitch() {
-  const { space, choose } = useSpace()
+  const { space, choose, guitarShown } = useSpace()
   const navigate = useNavigate()
-  if (space === null) return null
+  if (space === null || !guitarShown) return null
   const other: Space = space === 'sport' ? 'guitar' : 'sport'
   return (
     <button

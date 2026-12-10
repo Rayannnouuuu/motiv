@@ -6,9 +6,9 @@ import { renderWithData } from '../test/renderWithData'
 import { AppRoutes } from './App'
 import { SpaceProvider, type Space } from './space'
 
-const renderApp = (initial?: Space, route = '/') =>
+const renderApp = (initial?: Space, route = '/', guitar = true) =>
   renderWithData(
-    <SpaceProvider initial={initial}>
+    <SpaceProvider initial={initial} guitar={guitar}>
       <AppRoutes />
     </SpaceProvider>,
     { route, data: { programs: [program({ id: 'a', name: 'Haut' })] } },
@@ -101,5 +101,37 @@ describe('deux espaces séparés', () => {
     expect(within(sheet).getByRole('button', { name: /Séance guidée/ })).toBeInTheDocument()
     expect(within(sheet).queryByText('Sport')).not.toBeInTheDocument()
     expect(within(sheet).queryByRole('button', { name: 'Choisir une séance' })).not.toBeInTheDocument()
+  })
+})
+
+describe('guitare masquée (lot 33)', () => {
+  beforeEach(() => localStorage.clear())
+
+  test('par défaut : pas d’écran de choix, directement le sport, sans bascule vers la guitare', () => {
+    renderWithData(
+      <SpaceProvider>
+        <AppRoutes />
+      </SpaceProvider>,
+      { route: '/', data: { programs: [program({ id: 'a', name: 'Haut' })] } },
+    )
+    expect(screen.queryByRole('dialog', { name: 'Choisir un espace' })).not.toBeInTheDocument()
+    expect(tabs()).toEqual(["Aujourd'hui", 'Plan', 'Progrès', 'Moi'])
+    expect(screen.queryByRole('button', { name: /passer à l'espace/ })).not.toBeInTheDocument()
+  })
+
+  test('Réglages : « Espace Guitare » la remontre (bascule en haut à gauche), et la masque à nouveau', async () => {
+    renderApp(undefined, '/moi/reglages', false)
+    const toggle = await screen.findByRole('switch', { name: 'Espace Guitare' })
+    expect(toggle).not.toBeChecked()
+    await userEvent.click(toggle)
+    expect(localStorage.getItem('motiv.guitar.v1')).toBe('shown')
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Navigation principale' })).getByRole('link', { name: 'Moi' }))
+    expect(await screen.findByRole('button', { name: "Sport : passer à l'espace Guitare" })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: /Sauvegarde et réglages/ }))
+    await userEvent.click(await screen.findByRole('switch', { name: 'Espace Guitare' }))
+    expect(localStorage.getItem('motiv.guitar.v1')).toBe('hidden')
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Navigation principale' })).getByRole('link', { name: 'Moi' }))
+    await screen.findByRole('heading', { name: 'Moi', level: 1 })
+    expect(screen.queryByRole('button', { name: /passer à l'espace/ })).not.toBeInTheDocument()
   })
 })
