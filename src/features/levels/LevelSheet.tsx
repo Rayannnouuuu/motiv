@@ -1,3 +1,4 @@
+import { inSpace, useSpace } from '../../app/space'
 import { Icon } from '../../design/icons'
 import { TONE } from '../../design/tone'
 import { GLOBAL_XP_PER_LEVEL, XP_CYCLE_GOAL, XP_PER_LEVEL, XP_WEEK_GOAL, type DomainLevel } from '../../domain/levels'
@@ -29,6 +30,7 @@ function DomainRow({ domain, label, lvl }: { domain: Domain; label: string; lvl:
 /** Détail des niveaux, en feuille qu'on peut glisser vers le bas pour la fermer. */
 export function LevelSheet({ onClose }: { onClose: () => void }) {
   const levels = useLevels()
+  const { space } = useSpace()
 
   return (
     <Sheet
@@ -59,7 +61,7 @@ export function LevelSheet({ onClose }: { onClose: () => void }) {
           </div>
 
           <div className="rows overflow-hidden rounded-md bg-surface">
-            <DomainRow domain="guitar" label="Guitare" lvl={levels.guitar} />
+            {inSpace(space, 'guitar') && <DomainRow domain="guitar" label="Guitare" lvl={levels.guitar} />}
             <DomainRow domain="sport" label="Sport" lvl={levels.sport} />
           </div>
 

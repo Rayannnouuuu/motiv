@@ -11,6 +11,7 @@ import { Button } from '../../ui/Button'
 import { Group, Row } from '../../ui/List'
 import { Screen } from '../../ui/Screen'
 import { Segmented } from '../../ui/Segmented'
+import { useSpace } from '../../app/space'
 
 type Filter = 'all' | 'guitar' | 'sport'
 const FILTERS: { value: Filter; label: string }[] = [
@@ -29,7 +30,10 @@ const month = (day: string) => {
 /** Mes séances (lot 4) : tout ce qui a été fait, du plus récent au plus ancien ; un toucher ouvre le détail, corrigeable. */
 export function HistoryPage() {
   const { data, v1 } = useAppData()
-  const [filter, setFilter] = useState<Filter>('all')
+  // Dans un espace, seulement ses séances (la guitare masquée n'apparaît pas).
+  const { space } = useSpace()
+  const [chosen, setFilter] = useState<Filter>('all')
+  const filter: Filter = space ?? chosen
   const [shown, setShown] = useState(PAGE)
   const programs = new Map(data.programs.map((p) => [p.id, p.name]))
   const songs = new Map(v1.songs.map((s) => [s.id, s.title]))
@@ -68,7 +72,7 @@ export function HistoryPage() {
   return (
     <Screen title="Mes séances" overline={`${all.length} séance${all.length > 1 ? 's' : ''}`}>
       <div className="flex flex-col gap-6">
-        <Segmented label="Discipline" options={FILTERS} value={filter} onChange={(v) => setFilter(v as Filter)} />
+        {space === null && <Segmented label="Discipline" options={FILTERS} value={filter} onChange={(v) => setFilter(v as Filter)} />}
         {all.length === 0 && <p className="t-subhead text-muted">Aucune séance pour l'instant.</p>}
         {groups.map((g) => (
           <Group key={g.month} header={g.month}>
