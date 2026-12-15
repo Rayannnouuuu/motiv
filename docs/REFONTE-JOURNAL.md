@@ -189,4 +189,4 @@ Pour reprendre une session : lire `docs/REFONTE.md` (le cahier des charges), pui
 - [x] Lot 32 — « Repartir de zéro aujourd’hui » dans l’onglet Plan et en haut de Plan › Marathon : en ligne.
 - [x] Lot 33 — Guitare masquée (réglage « Espace Guitare » pour la remontrer) : en ligne.
 - [x] Lot 34 — Programme Commando (1/3) : option dans Plan, semaine type 5 jours (salle, course, ateliers, sortie longue) : en ligne.
-- [ ] Lot 35 — Programme Commando (2/3) : débuffs (rattrapage 48 h, XP et grade, gage, bandeau rouge, pastille) : sur l’essai, en attente de validation.
+- [x] Lot 35 — Programme Commando (2/3) : débuffs (rattrapage 48 h, XP et grade, gage, bandeau rouge, pastille) : en ligne.
