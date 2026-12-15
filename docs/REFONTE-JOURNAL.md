@@ -188,3 +188,4 @@ Pour reprendre une session : lire `docs/REFONTE.md` (le cahier des charges), pui
 - [x] Lot 31 — La muscu jamais le même jour qu’une course : en ligne.
 - [x] Lot 32 — « Repartir de zéro aujourd’hui » dans l’onglet Plan et en haut de Plan › Marathon : en ligne.
 - [x] Lot 33 — Guitare masquée (réglage « Espace Guitare » pour la remontrer) : en ligne.
+- [ ] Lot 34 — Programme Commando (1/3) : option dans Plan, semaine type 5 jours (salle, course, ateliers, sortie longue) : sur l’essai, en attente de validation.

@@ -173,6 +173,8 @@ export interface Profile {
   guitar?: GuitarState
   /** Séances ajoutées, déplacées ou retirées d'un jour (lot 20). Facultatif : pas de migration. */
   planEdits?: PlanEdits
+  /** Programme Commando choisi (lot 34) : sa date de départ. Absent : le plan de course avec ta muscu. Facultatif : pas de migration. */
+  commando?: { startedOn: Day }
 }
 
 export interface GuitarState {

@@ -68,6 +68,8 @@ export interface Actions {
   saveMovement(m: DataV1['exercises'][number]): Promise<void>
   /** Profil marathon ; crée ou met à jour le modèle « Renfo coureur ». */
   saveMarathon(m: MarathonProfile): Promise<void>
+  /** Programme Commando (lot 34) : activé, il crée ses deux séances de salle s'il le faut ; désactivé, il les garde. */
+  setCommando(on: boolean): Promise<void>
   /** Une sortie ; un chrono battu devient la référence (`chrono` dans le résultat). */
   saveRun(d: RunDraft): Promise<XpResult & { chrono: Chrono | null }>
   /** Semaine déclarée « malade » (lundi), ou plus. */

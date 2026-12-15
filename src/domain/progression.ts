@@ -1,5 +1,6 @@
 import { canOfferEasier, canReroll, easierTarget, generateGuitarTarget, generateSportTarget, isChallengeMet, sameTarget } from './challenges'
 import type { DoneRun } from './marathon/plan'
+import { COMMANDO_LOWER_ID, COMMANDO_UPPER_ID } from './marathon/commando'
 import { RUNNER_TEMPLATE_ID } from './marathon/strength'
 import type { AppData, Challenge, ChallengeTarget, Day, Domain, Program, SportSession } from './types'
 
@@ -69,7 +70,9 @@ export function acceptEasier(data: AppData, id: string, today: Day, deps: Deps):
 
 /** Programmes de la rotation : actifs, hors renfo coureur du plan marathon (il a ses propres jours). */
 /** Ta rotation de muscu (Push / Pull / Legs…), dans l'ordre ; le renfo coureur n'en fait pas partie. */
-export const rotation = (programs: Program[]) => programs.filter((p) => !p.archived && p.id !== RUNNER_TEMPLATE_ID).sort((a, b) => a.position - b.position)
+/** Ta rotation de muscu : hors renfo coureur et séances du programme Commando (placées par leur plan). */
+const OUTSIDE = new Set([RUNNER_TEMPLATE_ID, COMMANDO_UPPER_ID, COMMANDO_LOWER_ID])
+export const rotation = (programs: Program[]) => programs.filter((p) => !p.archived && !OUTSIDE.has(p.id)).sort((a, b) => a.position - b.position)
 
 export function nextProgram(programs: Program[], sessions: SportSession[]): Program | undefined {
   const active = rotation(programs)

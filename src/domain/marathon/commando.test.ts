@@ -1,0 +1,63 @@
+import { describe, expect, test } from 'vitest'
+import { addDays } from '../date'
+import { COMMANDO_LOWER_ID, COMMANDO_UPPER_ID, commandoPlan, commandoProfile } from './commando'
+import { profile } from './fixtures'
+import { generatePlan, HARD_KINDS, RULES } from './plan'
+
+// Un semi mi-juin, 20 km par semaine au départ.
+const TODAY = '2026-12-14'
+const m = profile({
+  race: { name: 'Semi', day: '2027-06-13', kind: 'half', goalSec: null },
+  startedOn: TODAY,
+  level: { weeklyKm: 20, longestKm: 10, years: 1, chrono: null },
+})
+const plan = commandoPlan(generatePlan(commandoProfile(m), 75, [], TODAY), m.race.day)
+const weekday = (start: string, d: string) => ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'][Math.round((Date.parse(d) - Date.parse(start)) / 864e5)]
+
+describe('programme Commando', () => {
+  test('semaine type : salle lundi et vendredi, course mardi, ateliers jeudi, sortie longue dimanche ; mercredi et samedi libres', () => {
+    for (const w of plan.weeks.filter((x) => x.phase !== 'taper' && !x.deload)) {
+      expect(w.runs.map((r) => `${weekday(w.start, r.day)} ${r.kind === 'commando' || r.kind === 'long' ? r.kind : 'course'}`)).toEqual([
+        'mar course',
+        'jeu commando',
+        'dim long',
+      ])
+      expect(w.strength.map((s) => `${weekday(w.start, s.day)} ${s.programId}`)).toEqual([`lun ${COMMANDO_UPPER_ID}`, `ven ${COMMANDO_LOWER_ID}`])
+    }
+  })
+
+  test('5 jours au plus, jamais deux séances le même jour', () => {
+    for (const w of plan.weeks) {
+      const days = [...w.runs.map((r) => r.day), ...w.strength.map((s) => s.day)]
+      expect(new Set(days).size).toBe(days.length)
+      expect(days.length).toBeLessThanOrEqual(5)
+    }
+  })
+
+  test('la séance dure du plan va le mardi', () => {
+    for (const w of plan.weeks) for (const r of w.runs.filter((x) => HARD_KINDS.has(x.kind))) expect(weekday(w.start, r.day)).toBe('mar')
+  })
+
+  test('les ateliers grossissent avec le programme, et s’allègent en semaine allégée', () => {
+    const ateliers = (i: number) => plan.weeks[i].runs.find((r) => r.kind === 'commando')!
+    const first = ateliers(0)
+    const late = ateliers(plan.weeks.findIndex((w) => w.phase === 'specific' && !w.deload))
+    const count = (r: typeof first) => r.segments.filter((s) => s.pace === 'station').length
+    expect(first.segments[1]).toMatchObject({ label: 'Footing', pace: 'easy' })
+    expect(first.segments.find((s) => s.pace === 'station')!.label).toMatch(/^Atelier 1\/3 : 15 pompes · 20 squats · 8 burpees · 30 s de gainage$/)
+    expect(count(late)).toBeGreaterThan(count(first))
+    const deload = plan.weeks.find((w) => w.deload && w.index > 8)!
+    const before = plan.weeks[deload.index - 1]
+    expect(count(deload.runs.find((r) => r.kind === 'commando')!)).toBeLessThan(count(before.runs.find((r) => r.kind === 'commando')!))
+    expect(deload.strength.every((s) => s.light)).toBe(true)
+  })
+
+  test('affûtage : salle haut du corps légère la 1re semaine, puis plus rien ; pas de salle les 10 derniers jours', () => {
+    const taper = plan.weeks.filter((w) => w.phase === 'taper')
+    expect(taper[0].strength).toEqual([expect.objectContaining({ programId: COMMANDO_UPPER_ID, light: true })])
+    for (const w of taper.slice(1)) expect(w.strength).toEqual([])
+    const last = addDays(m.race.day, -(RULES.noStrengthDays + 1))
+    expect(plan.weeks.flatMap((w) => w.strength).every((s) => s.day <= last)).toBe(true)
+    expect(plan.weeks.at(-1)!.runs.at(-1)).toMatchObject({ kind: 'race', day: m.race.day })
+  })
+})
