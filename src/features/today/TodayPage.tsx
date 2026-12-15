@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
+import { CommandoAlert } from '../marathon/CommandoAlert'
 import { Link, useNavigate } from 'react-router-dom'
 import { inSpace, useSpace } from '../../app/space'
 import { useActions, useAppData } from '../../data/AppDataContext'
@@ -187,6 +188,7 @@ export function TodayPage() {
     >
       <div className="flex flex-col gap-6">
         <StorageNotices />
+        <CommandoAlert />
         <MorningCheckin />
 
         {reviewDue(v1.profile.reviews, today) && (

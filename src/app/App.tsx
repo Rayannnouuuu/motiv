@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react'
+import { CommandoBadge } from '../features/marathon/CommandoAlert'
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { BottomNav } from './BottomNav'
 import { SpaceChooser, useSpace } from './space'
@@ -42,6 +43,7 @@ function Shell({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>{children}</Suspense>
       </main>
       <BottomNav />
+      <CommandoBadge />
     </>
   )
 }

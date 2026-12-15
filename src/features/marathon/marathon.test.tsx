@@ -12,6 +12,7 @@ import { TodayPage } from '../today/TodayPage'
 import { WeekPage } from '../week/WeekPage'
 import { beep } from '../log-sport/beep'
 import { MarathonForm } from './MarathonForm'
+import { CommandoBadge } from './CommandoAlert'
 import { MarathonPage } from './MarathonPage'
 import { fromForm, toForm } from './profileForm'
 import { RunPage } from './RunPage'
@@ -179,6 +180,28 @@ describe('plan', () => {
     expect(text).toContain('Ateliers commando')
     expect(text).toContain('Commando · Bas du corps')
     expect(screen.getByText(/^Commando · marathon/)).toBeInTheDocument()
+  })
+
+  test('débuffs Commando : séance d’hier ratée → bandeau rouge à rattraper ; au-delà de 48 h → gage et XP perdue', () => {
+    const v1 = { profile: { ...EMPTY_PROFILE, marathon: base, commando: { startedOn: '2026-10-19' } } }
+    const { unmount } = render(<TodayPage />, '/', '/', undefined, { v1 })
+    const alert = screen.getByRole('alert', { name: 'Séances ratées' })
+    expect(within(alert).getByText('Commando · Haut du corps')).toBeInTheDocument()
+    expect(alert).toHaveTextContent(/rattrape-la d’ici .* au soir, sinon −20 XP Commando et un gage/)
+    unmount()
+    // Jeudi : lundi ratée pour de bon (gage), mardi encore rattrapable.
+    renderWithData(<TodayPage />, { today: '2026-10-22', v1 })
+    const later = screen.getByRole('alert', { name: 'Séances ratées' })
+    expect(later).toHaveTextContent('2 séances ratées')
+    expect(later).toHaveTextContent('Gage à ta prochaine séance : 25 burpees.')
+    expect(later).toHaveTextContent('Grade : Recrue · 0 XP Commando')
+  })
+
+  test('pastille rouge sur l’icône : le nombre de séances ratées non réglées', () => {
+    const setAppBadge = vi.fn(async () => {})
+    Object.assign(navigator, { setAppBadge, clearAppBadge: vi.fn(async () => {}) })
+    renderWithData(<CommandoBadge />, { today: '2026-10-22', v1: { profile: { ...EMPTY_PROFILE, marathon: base, commando: { startedOn: '2026-10-19' } } } })
+    expect(setAppBadge).toHaveBeenCalledWith(2)
   })
 
   test('Plan sans course : « Préparer une course » ouvre le questionnaire', async () => {
