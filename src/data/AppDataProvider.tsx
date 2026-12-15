@@ -7,7 +7,7 @@ import { prune } from '../domain/dayItems'
 import { betterChrono } from '../domain/marathon/paces'
 import { isRunEntry, RUN_MOVEMENT_ID } from '../domain/marathon/runs'
 import { doneRuns } from '../domain/marathon/runs'
-import { COMMANDO_LOWER_ID, COMMANDO_MOVES, COMMANDO_NAMES, COMMANDO_UPPER_ID } from '../domain/marathon/commando'
+import { COMMANDO_LOWER_ID, COMMANDO_MOVES, COMMANDO_NAMES, COMMANDO_TEST_ID, COMMANDO_TEST_MOVES, COMMANDO_UPPER_ID } from '../domain/marathon/commando'
 import { RUNNER_TEMPLATE_ID, runnerMoves, runnerTemplateName, type RunnerMove } from '../domain/marathon/strength'
 import type * as V1 from '../domain/model'
 import { acceptEasier, applyChallengeUpdates, rerollChallenge, settleChallenges, type ChallengeUpdate, type Deps } from '../domain/progression'
@@ -290,7 +290,7 @@ export function AppDataProvider({ db, welcome, children }: { db: MotivDb; welcom
           return
         }
         const known = new Set(v1.exercises.map((x) => x.id))
-        const all = [...COMMANDO_MOVES.upper, ...COMMANDO_MOVES.lower]
+        const all = [...COMMANDO_MOVES.upper, ...COMMANDO_MOVES.lower, ...COMMANDO_TEST_MOVES]
         const missing = LIBRARY_MOVEMENTS.filter((x) => !known.has(x.id) && all.some((r) => r.movementId === x.id))
         const template = (id: string, name: string, moves: RunnerMove[], position: number): V1.Template => ({
           id,
@@ -317,6 +317,7 @@ export function AppDataProvider({ db, welcome, children }: { db: MotivDb; welcom
         const created = [
           [COMMANDO_UPPER_ID, COMMANDO_NAMES.upper, COMMANDO_MOVES.upper, 1001],
           [COMMANDO_LOWER_ID, COMMANDO_NAMES.lower, COMMANDO_MOVES.lower, 1002],
+          [COMMANDO_TEST_ID, COMMANDO_NAMES.test, COMMANDO_TEST_MOVES, 1003],
         ] as const
         await write(db, now(), async () => {
           await db.profile.put({ ...v1.profile, commando: { startedOn: v1.profile.commando?.startedOn ?? todayParis() } })

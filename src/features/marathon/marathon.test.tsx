@@ -180,6 +180,7 @@ describe('plan', () => {
     expect(text).toContain('Ateliers commando')
     expect(text).toContain('Commando · Bas du corps')
     expect(screen.getByText(/^Commando · marathon/)).toBeInTheDocument()
+    expect(screen.getByText(/^Pas encore de test\. Prochain test : /)).toBeInTheDocument()
   })
 
   test('débuffs Commando : séance d’hier ratée → bandeau rouge à rattraper ; au-delà de 48 h → gage et XP perdue', () => {
@@ -202,6 +203,15 @@ describe('plan', () => {
     Object.assign(navigator, { setAppBadge, clearAppBadge: vi.fn(async () => {}) })
     renderWithData(<CommandoBadge />, { today: '2026-10-22', v1: { profile: { ...EMPTY_PROFILE, marathon: base, commando: { startedOn: '2026-10-19' } } } })
     expect(setAppBadge).toHaveBeenCalledWith(2)
+  })
+
+  test('programme activé avant le test (lot 36) : sa séance de test est créée, une fois', () => {
+    const { actions } = renderWithData(<CommandoBadge />, {
+      today: '2026-10-22',
+      v1: { profile: { ...EMPTY_PROFILE, marathon: base, commando: { startedOn: '2026-10-19' } } },
+    })
+    expect(actions.setCommando).toHaveBeenCalledTimes(1)
+    expect(actions.setCommando).toHaveBeenCalledWith(true)
   })
 
   test('Plan sans course : « Préparer une course » ouvre le questionnaire', async () => {

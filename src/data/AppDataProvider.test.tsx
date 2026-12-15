@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { v0Replica } from '../test/fixtures/v0Replica'
 import { profile } from '../domain/marathon/fixtures'
-import { COMMANDO_LOWER_ID, COMMANDO_MOVES, COMMANDO_UPPER_ID } from '../domain/marathon/commando'
+import { COMMANDO_LOWER_ID, COMMANDO_MOVES, COMMANDO_TEST_ID, COMMANDO_UPPER_ID } from '../domain/marathon/commando'
 import { RUNNER_TEMPLATE_ID, runnerMoves } from '../domain/marathon/strength'
 import { nextProgram } from '../domain/progression'
 import { importV0, testDb } from '../test/testDb'
@@ -274,6 +274,11 @@ describe('programme Commando (lot 34)', () => {
     expect((await db.profile.get('profile'))!.commando?.startedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect((await db.templates.get(COMMANDO_UPPER_ID))!.blocks[0].entries.map((e) => e.exerciseId)).toEqual(COMMANDO_MOVES.upper.map((m) => m.movementId))
     expect((await db.templates.get(COMMANDO_LOWER_ID))!.name).toBe('Commando · Bas du corps')
+    expect((await db.templates.get(COMMANDO_TEST_ID))!.blocks[0].entries.map((e) => [e.exerciseId, e.targetSets])).toEqual([
+      ['pompes', 1],
+      ['tractions', 1],
+      ['gainage', 1],
+    ])
     expect(await db.exercises.get('hip-thrust')).toMatchObject({ name: 'Hip thrust' })
     await waitFor(() => expect(seen.value!.data.programs.some((p) => p.id === COMMANDO_UPPER_ID)).toBe(true))
     expect(nextProgram(seen.value!.data.programs, seen.value!.data.sportSessions)?.id).toBe(before?.id)
