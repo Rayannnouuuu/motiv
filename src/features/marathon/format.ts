@@ -6,9 +6,10 @@ const nf = (n: number) => n.toLocaleString('fr-FR')
 export const km = (n: number) => `${nf(Math.round(n * 10) / 10)} km`
 
 /** « 5:42–6:10 /km », ou le repère au ressenti (et la zone cardiaque si connue). */
-export function paceText(p: Paces, kind: PaceKind | 'walk' | null): string {
+export function paceText(p: Paces, kind: PaceKind | 'walk' | 'station' | null): string {
   if (kind === null) return ''
   if (kind === 'walk') return 'marche active'
+  if (kind === 'station') return 'au poids du corps, sans t’arrêter'
   const hr = p.hr[kind] ? ` · ${p.hr[kind]![0]}-${p.hr[kind]![1]} bpm` : ''
   const s = p.secPerKm[kind]
   if (!s) return `${p.feel[kind]}${hr}`

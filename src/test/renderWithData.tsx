@@ -29,6 +29,7 @@ export function fakeActions(over: Partial<Actions> = {}): Actions {
     setSongStatus: vi.fn(async () => {}),
     setSongTab: vi.fn(async () => {}),
     savePlanEdits: vi.fn(async () => {}),
+    setCommando: vi.fn(async () => {}),
     saveProgram: vi.fn(async () => {}),
     rerollChallenge: vi.fn(async () => {}),
     startCycle: vi.fn(async () => {}),

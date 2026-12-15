@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { v0Replica } from '../test/fixtures/v0Replica'
 import { profile } from '../domain/marathon/fixtures'
+import { COMMANDO_LOWER_ID, COMMANDO_MOVES, COMMANDO_UPPER_ID } from '../domain/marathon/commando'
 import { RUNNER_TEMPLATE_ID, runnerMoves } from '../domain/marathon/strength'
 import { nextProgram } from '../domain/progression'
 import { importV0, testDb } from '../test/testDb'
@@ -260,6 +261,28 @@ test('tablature perso : gardée sur le morceau, survit à saveSong, effacée par
   expect(await db.songs.get(song.id)).toMatchObject({ tab: 'e|--0--|', title: `${old.title} (live)` })
   await seen.actions!.setSongTab(song.id, '  ')
   expect((await db.songs.get(song.id))!.tab).toBeUndefined()
+})
+
+describe('programme Commando (lot 34)', () => {
+  test('activé : rangé dans le profil, ses deux séances de salle créées hors rotation ; désactivé : séances gardées', async () => {
+    const db = testDb()
+    await importV0(db, v0Replica())
+    const seen = mount(db)
+    await screen.findByText('appli')
+    const before = nextProgram(seen.value!.data.programs, seen.value!.data.sportSessions)
+    await seen.actions!.setCommando(true)
+    expect((await db.profile.get('profile'))!.commando?.startedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect((await db.templates.get(COMMANDO_UPPER_ID))!.blocks[0].entries.map((e) => e.exerciseId)).toEqual(COMMANDO_MOVES.upper.map((m) => m.movementId))
+    expect((await db.templates.get(COMMANDO_LOWER_ID))!.name).toBe('Commando · Bas du corps')
+    expect(await db.exercises.get('hip-thrust')).toMatchObject({ name: 'Hip thrust' })
+    await waitFor(() => expect(seen.value!.data.programs.some((p) => p.id === COMMANDO_UPPER_ID)).toBe(true))
+    expect(nextProgram(seen.value!.data.programs, seen.value!.data.sportSessions)?.id).toBe(before?.id)
+
+    await waitFor(() => expect(seen.value!.v1.profile.commando).toBeDefined())
+    await seen.actions!.setCommando(false)
+    expect((await db.profile.get('profile'))!.commando).toBeUndefined()
+    expect(await db.templates.get(COMMANDO_UPPER_ID)).toBeDefined()
+  })
 })
 
 describe('marathon (lot 3)', () => {

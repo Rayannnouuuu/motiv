@@ -7,7 +7,8 @@ import { prune } from '../domain/dayItems'
 import { betterChrono } from '../domain/marathon/paces'
 import { isRunEntry, RUN_MOVEMENT_ID } from '../domain/marathon/runs'
 import { doneRuns } from '../domain/marathon/runs'
-import { RUNNER_TEMPLATE_ID, runnerMoves, runnerTemplateName } from '../domain/marathon/strength'
+import { COMMANDO_LOWER_ID, COMMANDO_MOVES, COMMANDO_NAMES, COMMANDO_UPPER_ID } from '../domain/marathon/commando'
+import { RUNNER_TEMPLATE_ID, runnerMoves, runnerTemplateName, type RunnerMove } from '../domain/marathon/strength'
 import type * as V1 from '../domain/model'
 import { acceptEasier, applyChallengeUpdates, rerollChallenge, settleChallenges, type ChallengeUpdate, type Deps } from '../domain/progression'
 import { EMPTY_DATA, type AppData, type GuitarSession, type SportSession } from '../domain/types'
@@ -275,6 +276,53 @@ export function AppDataProvider({ db, welcome, children }: { db: MotivDb; welcom
         const sickWeeks = sick ? [...new Set([...m.sickWeeks, monday])].sort() : m.sickWeeks.filter((d) => d !== monday)
         await write(db, now(), async () => {
           await db.profile.put({ ...v1.profile, marathon: { ...m, sickWeeks } })
+        })
+      },
+      async setCommando(on) {
+        const { v1 } = state()
+        if (!on) {
+          // Désactivé : le plan de course avec ta muscu revient ; les séances Commando restent dans tes modèles.
+          const rest = { ...v1.profile }
+          delete rest.commando
+          await write(db, now(), async () => {
+            await db.profile.put(rest)
+          })
+          return
+        }
+        const known = new Set(v1.exercises.map((x) => x.id))
+        const all = [...COMMANDO_MOVES.upper, ...COMMANDO_MOVES.lower]
+        const missing = LIBRARY_MOVEMENTS.filter((x) => !known.has(x.id) && all.some((r) => r.movementId === x.id))
+        const template = (id: string, name: string, moves: RunnerMove[], position: number): V1.Template => ({
+          id,
+          discipline: 'sport',
+          name,
+          position,
+          archived: false,
+          blocks: [
+            {
+              type: 'main',
+              entries: moves.map((r, i) => ({
+                id: `${id}-${r.movementId}`,
+                exerciseId: r.movementId,
+                name: r.name,
+                targetSets: r.sets,
+                targetReps: r.reps,
+                position: i,
+                archived: false,
+              })),
+            },
+          ],
+        })
+        // Les séances sont créées une fois : tes changements dans Moi › Modèles de séance restent.
+        const created = [
+          [COMMANDO_UPPER_ID, COMMANDO_NAMES.upper, COMMANDO_MOVES.upper, 1001],
+          [COMMANDO_LOWER_ID, COMMANDO_NAMES.lower, COMMANDO_MOVES.lower, 1002],
+        ] as const
+        await write(db, now(), async () => {
+          await db.profile.put({ ...v1.profile, commando: { startedOn: v1.profile.commando?.startedOn ?? todayParis() } })
+          await db.exercises.bulkPut(missing.map((x) => ({ ...x })))
+          for (const [id, name, moves, position] of created)
+            if (!v1.templates.some((t) => t.id === id)) await db.templates.put(template(id, name, [...moves], position))
         })
       },
       async savePlanEdits(e) {

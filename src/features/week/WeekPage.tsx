@@ -12,10 +12,10 @@ import { weekFocus } from '../../domain/guitar/session'
 import { focusOf, reviewDue } from '../../domain/weeklyReview'
 import { Gauge } from '../../ui/Gauge'
 import { Hero } from '../../ui/Hero'
-import { SectionHeader } from '../../ui/List'
+import { Group, SectionHeader } from '../../ui/List'
 import { Pill } from '../../ui/Pill'
 import { Screen } from '../../ui/Screen'
-import { Switch } from '../../ui/Switch'
+import { Switch, SwitchRow } from '../../ui/Switch'
 import { TileRow } from '../../ui/Tile'
 import { dayLabel, km } from '../marathon/format'
 import { RestartPlan } from '../marathon/RestartPlan'
@@ -86,7 +86,7 @@ export function WeekPage() {
   const { data, v1, today } = useAppData()
   const mk = useMarathon()
   const start = useStartPlanned()
-  const { setOffDay, savePlanEdits } = useActions()
+  const { setOffDay, savePlanEdits, setCommando } = useActions()
   const navigate = useNavigate()
   const [openDay, setOpenDay] = useState<string | null>(null)
   const monday = weekStart(today)
@@ -170,7 +170,7 @@ export function WeekPage() {
         {mk && plan && planWeek ? (
           <Hero
             tone="sport"
-            overline={`Sport · ${race === 'marathon' ? 'marathon' : 'semi'} + muscu`}
+            overline={mk.commando ? `Commando · ${race === 'marathon' ? 'marathon' : 'semi'}` : `Sport · ${race === 'marathon' ? 'marathon' : 'semi'} + muscu`}
             aside={mk.daysLeft >= 0 ? `J-${mk.daysLeft}` : undefined}
             titleId="plan-title"
             title={planWeekLabel(plan)}
@@ -236,6 +236,12 @@ export function WeekPage() {
               </Link>
             )}
           </Hero>
+        )}
+
+        {mk && (
+          <Group footer="5 jours : salle haut du corps (lundi), séance dure de course (mardi), ateliers au poids du corps (jeudi), salle bas du corps (vendredi), sortie longue (dimanche). Remplace ta muscu Push / Pull / Legs ; la course reste celle de ta course.">
+            <SwitchRow title="Programme Commando" checked={mk.commando} onChange={(on) => void setCommando(on)} />
+          </Group>
         )}
 
         {!mk && (

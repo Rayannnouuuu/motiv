@@ -5,11 +5,13 @@
 import { addDays, daysBetween, weekStart } from '../date'
 import type { Day } from '../types'
 import { paces, typicalPace, type PaceKind, type Paces } from './paces'
+import { commandoRun } from './commando'
 import { RUNNER_TEMPLATE_ID } from './strength'
 import { isCautious, RACE_KM, runnerLevel, weekdayOf, type MarathonProfile, type RaceKind, type RunnerLevel, type Weekday } from './profile'
 
 export type Phase = 'base' | 'development' | 'specific' | 'taper'
-export type RunKind = 'easy' | 'recovery' | 'long' | 'threshold' | 'intervals' | 'hills' | 'fartlek' | 'racePace' | 'test' | 'walkRun' | 'cross' | 'race'
+export type RunKind =
+  'easy' | 'recovery' | 'long' | 'threshold' | 'intervals' | 'hills' | 'fartlek' | 'racePace' | 'test' | 'commando' | 'walkRun' | 'cross' | 'race'
 
 export const PHASE_LABELS: Record<Phase, string> = { base: 'Base et vitesse', development: 'Développement', specific: 'Spécifique', taper: 'Affûtage' }
 export const RUN_LABELS: Record<RunKind, string> = {
@@ -22,6 +24,7 @@ export const RUN_LABELS: Record<RunKind, string> = {
   fartlek: 'Fartlek',
   racePace: 'Allure course',
   test: 'Test 5 km',
+  commando: 'Ateliers commando',
   walkRun: 'Course-marche',
   cross: 'Vélo ou marche',
   race: 'Course',
@@ -34,7 +37,8 @@ export const HARD_KINDS: ReadonlySet<RunKind> = new Set<RunKind>(['threshold', '
 export interface Segment {
   label: string
   sec: number
-  pace: PaceKind | 'walk'
+  /** `station` : un atelier au poids du corps (programme Commando). */
+  pace: PaceKind | 'walk' | 'station'
 }
 
 export interface PlannedRun {
@@ -868,6 +872,11 @@ export function guideRun(kind: RunKind, km: number, plan: Plan | null, raceKind:
         qualityRun(kind, shape, raceKind, plan?.paces.secPerKm.intervals?.[0] ?? Math.round(longPace * 0.78), km > 0 && kind !== 'test' ? km : undefined),
         0,
       )
+    case 'commando': {
+      const easy = plan?.paces.secPerKm.easy?.[1] ?? longPace
+      const t = plan && w ? Math.min(1, w.index / Math.max(1, plan.weeks.length - 4)) : 0
+      return commandoRun(day, km > 0 ? km : 6, t, deload || phase === 'taper', easy)
+    }
     case 'cross':
       return done({ kind, detail: 'Vélo ou marche, sans impact, 45 min faciles', pace: null, segments: [], km: 0 })
     case 'race':

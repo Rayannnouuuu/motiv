@@ -156,6 +156,31 @@ describe('plan', () => {
     expect(within(screen.getByRole('region', { name: /^Base et vitesse · semaine 1 sur/ })).getByText(/muscu 0 \/ /)).toBeInTheDocument()
   })
 
+  test('programme Commando : une option dans Plan ; activé, la semaine type à la place de la muscu', async () => {
+    const { actions } = render(<WeekPage />, '/plan', '/plan', base)
+    const toggle = screen.getByRole('switch', { name: 'Programme Commando' })
+    expect(toggle).not.toBeChecked()
+    await userEvent.click(toggle)
+    expect(actions.setCommando).toHaveBeenCalledWith(true)
+  })
+
+  test('programme Commando activé : salle, ateliers et sortie longue dans la semaine', () => {
+    renderWithData(
+      <Routes>
+        <Route path="/plan" element={<WeekPage />} />
+      </Routes>,
+      { today: TODAY, route: '/plan', v1: { profile: { ...EMPTY_PROFILE, marathon: base, commando: { startedOn: '2026-10-19' } } } },
+    )
+    expect(screen.getByRole('switch', { name: 'Programme Commando' })).toBeChecked()
+    const text = within(screen.getByRole('region', { name: 'Jour par jour' }))
+      .getAllByRole('listitem')
+      .map((d) => d.textContent)
+      .join(' | ')
+    expect(text).toContain('Ateliers commando')
+    expect(text).toContain('Commando · Bas du corps')
+    expect(screen.getByText(/^Commando · marathon/)).toBeInTheDocument()
+  })
+
   test('Plan sans course : « Préparer une course » ouvre le questionnaire', async () => {
     render(<WeekPage />, '/plan', '/plan', undefined)
     await userEvent.click(screen.getByRole('button', { name: /Préparer une course/ }))
