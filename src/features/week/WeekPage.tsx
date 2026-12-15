@@ -19,6 +19,7 @@ import { Switch, SwitchRow } from '../../ui/Switch'
 import { TileRow } from '../../ui/Tile'
 import { dayLabel, km } from '../marathon/format'
 import { RestartPlan } from '../marathon/RestartPlan'
+import { useCommandoStatus } from '../marathon/useCommandoStatus'
 import { useMarathon } from '../marathon/useMarathon'
 import { useStartPlanned } from '../marathon/useStartPlanned'
 import { DaySheet, type Chip } from './DaySheet'
@@ -85,6 +86,7 @@ function ChipView({ c }: { c: Chip }) {
 export function WeekPage() {
   const { data, v1, today } = useAppData()
   const mk = useMarathon()
+  const commando = useCommandoStatus()
   const start = useStartPlanned()
   const { setOffDay, savePlanEdits, setCommando } = useActions()
   const navigate = useNavigate()
@@ -177,6 +179,18 @@ export function WeekPage() {
             subtitle="Un seul plan : tes sorties et ta muscu placées ensemble."
           >
             <PhaseBar plan={plan} />
+            {commando && (
+              <p className="t-subhead">
+                <span className="font-semibold">Grade : {commando.grade.name}</span>
+                {commando.demoted && ' (en baisse)'} · {commando.xp} XP Commando
+                {commando.next && (
+                  <span className="text-muted">
+                    {' '}
+                    · {commando.next.name} à {commando.next.min} XP
+                  </span>
+                )}
+              </p>
+            )}
             {plan.frozen && <p className="t-subhead rounded-lg bg-record/15 px-3 py-2">{plan.frozen}</p>}
             <div className="border-t border-line pt-3">
               <p className="t-footnote flex items-baseline justify-between gap-2">
