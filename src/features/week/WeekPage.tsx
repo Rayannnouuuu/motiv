@@ -19,6 +19,7 @@ import { Switch, SwitchRow } from '../../ui/Switch'
 import { TileRow } from '../../ui/Tile'
 import { dayLabel, km } from '../marathon/format'
 import { RestartPlan } from '../marathon/RestartPlan'
+import type { TestResult } from '../../domain/marathon/debuffs'
 import { useCommandoStatus } from '../marathon/useCommandoStatus'
 import { useMarathon } from '../marathon/useMarathon'
 import { useStartPlanned } from '../marathon/useStartPlanned'
@@ -51,6 +52,24 @@ function PhaseBar({ plan }: { plan: Plan }) {
         ))}
       </div>
     </div>
+  )
+}
+
+/** Le dernier test Commando et ses progrès, et la date du prochain (lot 36). */
+function CommandoTests({ tests, next }: { tests: TestResult[]; next: string | null }) {
+  const last = tests.at(-1)
+  const prev = tests.at(-2)
+  const delta = (k: keyof Omit<TestResult, 'day'>) => {
+    const d = last && prev ? last[k] - prev[k] : 0
+    return d > 0 ? ` (+${d})` : d < 0 ? ` (${d})` : ''
+  }
+  return (
+    <p className="t-footnote text-muted">
+      {last
+        ? `Dernier test (${shortDate(last.day)}) : ${last.pushUps} pompes${delta('pushUps')}, ${last.pullUps} tractions${delta('pullUps')}, ${last.plankSec} s de gainage${delta('plankSec')}.`
+        : 'Pas encore de test.'}
+      {next && ` Prochain test : ${shortDate(next)}.`}
+    </p>
   )
 }
 
@@ -191,6 +210,7 @@ export function WeekPage() {
                 )}
               </p>
             )}
+            {commando && <CommandoTests tests={commando.tests} next={commando.nextTest} />}
             {plan.frozen && <p className="t-subhead rounded-lg bg-record/15 px-3 py-2">{plan.frozen}</p>}
             <div className="border-t border-line pt-3">
               <p className="t-footnote flex items-baseline justify-between gap-2">

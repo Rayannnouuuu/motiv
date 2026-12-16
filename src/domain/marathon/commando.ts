@@ -16,7 +16,16 @@ import type { RunnerMove } from './strength'
 
 export const COMMANDO_UPPER_ID = 'commando-haut'
 export const COMMANDO_LOWER_ID = 'commando-bas'
-export const COMMANDO_NAMES = { upper: 'Commando · Haut du corps', lower: 'Commando · Bas du corps' } as const
+/** Le test toutes les 4 semaines (lot 36), le lundi des semaines allégées : à la place du haut du corps. */
+export const COMMANDO_TEST_ID = 'commando-test'
+export const COMMANDO_NAMES = { upper: 'Commando · Haut du corps', lower: 'Commando · Bas du corps', test: 'Commando · Test' } as const
+
+/** Le test : une série chacun, le plus possible (le gainage se note en secondes tenues). */
+export const COMMANDO_TEST_MOVES: RunnerMove[] = [
+  { movementId: 'pompes', name: 'Pompes (le plus possible)', sets: 1, reps: 30 },
+  { movementId: 'tractions', name: 'Tractions (le plus possible)', sets: 1, reps: 8 },
+  { movementId: 'gainage', name: 'Gainage (secondes tenues)', sets: 1, reps: 60 },
+]
 
 /** Jours de course du programme : mardi, jeudi, dimanche (sortie longue). */
 const RUN_DAYS: Weekday[] = [1, 3, 6]
@@ -123,11 +132,12 @@ export function commandoPlan(plan: Plan, raceDay: Day, offDays: Day[] = []): Pla
         ? []
         : (
             [
-              [UPPER_DAY, COMMANDO_UPPER_ID, COMMANDO_NAMES.upper],
+              // Semaine allégée : le test du lundi, jambes fraîches, à la place du haut du corps.
+              w.deload ? ([UPPER_DAY, COMMANDO_TEST_ID, COMMANDO_NAMES.test] as const) : ([UPPER_DAY, COMMANDO_UPPER_ID, COMMANDO_NAMES.upper] as const),
               ...(w.phase === 'taper' ? [] : [[LOWER_DAY, COMMANDO_LOWER_ID, COMMANDO_NAMES.lower] as const]),
             ] as const
           )
-            .map(([d, programId, name]) => ({ day: addDays(w.start, d), light: lighter, programId, name }))
+            .map(([d, programId, name]) => ({ day: addDays(w.start, d), light: lighter && programId !== COMMANDO_TEST_ID, programId, name }))
             .filter((s) => s.day <= lastStrength && !off.has(s.day))
     return { ...w, runs: withAteliers.sort((a, b) => (a.day < b.day ? -1 : 1)), strength }
   })

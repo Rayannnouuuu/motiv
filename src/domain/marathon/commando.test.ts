@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { addDays } from '../date'
-import { COMMANDO_LOWER_ID, COMMANDO_UPPER_ID, commandoPlan, commandoProfile } from './commando'
+import { COMMANDO_LOWER_ID, COMMANDO_TEST_ID, COMMANDO_UPPER_ID, commandoPlan, commandoProfile } from './commando'
 import { profile } from './fixtures'
 import { generatePlan, HARD_KINDS, RULES } from './plan'
 
@@ -49,7 +49,11 @@ describe('programme Commando', () => {
     const deload = plan.weeks.find((w) => w.deload && w.index > 8)!
     const before = plan.weeks[deload.index - 1]
     expect(count(deload.runs.find((r) => r.kind === 'commando')!)).toBeLessThan(count(before.runs.find((r) => r.kind === 'commando')!))
-    expect(deload.strength.every((s) => s.light)).toBe(true)
+    // Semaine allégée : le test le lundi (à fond), le bas du corps léger le vendredi.
+    expect(deload.strength.map((s) => [weekday(deload.start, s.day), s.programId, s.light])).toEqual([
+      ['lun', COMMANDO_TEST_ID, false],
+      ['ven', COMMANDO_LOWER_ID, true],
+    ])
   })
 
   test('affûtage : salle haut du corps légère la 1re semaine, puis plus rien ; pas de salle les 10 derniers jours', () => {
@@ -59,5 +63,12 @@ describe('programme Commando', () => {
     const last = addDays(m.race.day, -(RULES.noStrengthDays + 1))
     expect(plan.weeks.flatMap((w) => w.strength).every((s) => s.day <= last)).toBe(true)
     expect(plan.weeks.at(-1)!.runs.at(-1)).toMatchObject({ kind: 'race', day: m.race.day })
+  })
+
+  test('un test toutes les 4 semaines, le lundi des semaines allégées', () => {
+    const tests = plan.weeks.filter((w) => w.strength.some((s) => s.programId === COMMANDO_TEST_ID))
+    expect(tests.length).toBeGreaterThanOrEqual(4)
+    expect(tests.every((w) => w.deload)).toBe(true)
+    tests.slice(1).forEach((w, k) => expect(w.index - tests[k].index).toBe(4))
   })
 })

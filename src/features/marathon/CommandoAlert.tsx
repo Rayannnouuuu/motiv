@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
-import { useAppData } from '../../data/AppDataContext'
+import { useEffect, useRef } from 'react'
+import { useActions, useAppData } from '../../data/AppDataContext'
+import { COMMANDO_LOWER_ID, COMMANDO_TEST_ID, COMMANDO_UPPER_ID } from '../../domain/marathon/commando'
 import { shortDate } from '../../domain/date'
 import { CATCH_UP_DAYS, XP_MISSED } from '../../domain/marathon/debuffs'
 import { itemLabel } from '../week/itemLabel'
@@ -38,12 +39,24 @@ export function CommandoAlert() {
   )
 }
 
+const COMMANDO_TEMPLATES = [COMMANDO_UPPER_ID, COMMANDO_LOWER_ID, COMMANDO_TEST_ID]
+
 type BadgeNavigator = Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
 
 /** Pastille rouge sur l'icône de l'appli : le nombre de séances ratées non réglées (si le téléphone le permet). */
 export function CommandoBadge() {
   const status = useCommandoStatus()
   const n = status ? status.pending.length + status.unpaid.length : 0
+  // Programme activé avant l'arrivée d'une de ses séances (le test, lot 36) : on la crée, une fois.
+  const { v1 } = useAppData()
+  const { setCommando } = useActions()
+  const missing = v1.profile.commando !== undefined && COMMANDO_TEMPLATES.some((id) => !v1.templates.some((t) => t.id === id))
+  const asked = useRef(false)
+  useEffect(() => {
+    if (!missing || asked.current) return
+    asked.current = true
+    void setCommando(true)
+  }, [missing, setCommando])
   useEffect(() => {
     const nav = navigator as BadgeNavigator
     const done = n > 0 ? nav.setAppBadge?.(n) : nav.clearAppBadge?.()

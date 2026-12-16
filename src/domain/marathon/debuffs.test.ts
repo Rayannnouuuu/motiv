@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import { addDays } from '../date'
 import { EMPTY_EDITS } from '../dayItems'
 import type { Session } from '../model'
-import { commandoPlan, commandoProfile, COMMANDO_UPPER_ID } from './commando'
-import { commandoStatus, GAGE_MAX, gradeOf } from './debuffs'
+import { commandoPlan, commandoProfile, COMMANDO_TEST_ID, COMMANDO_UPPER_ID } from './commando'
+import { commandoStatus, GAGE_MAX, gradeOf, XP_RECORD, XP_TEST } from './debuffs'
 import { profile } from './fixtures'
 import { generatePlan } from './plan'
 
@@ -83,5 +83,33 @@ describe('débuffs du programme Commando', () => {
     expect(gradeOf(99).name).toBe('Recrue')
     expect(gradeOf(100).name).toBe('Soldat')
     expect(gradeOf(1000).name).toBe('Commando')
+  })
+
+  test('tests : +30 XP, +10 par record battu ; le prochain test est annoncé', () => {
+    const test = (day: string, push: number, pull: number, plank: number): Session => ({
+      ...lift(day),
+      templateId: COMMANDO_TEST_ID,
+      blocks: [
+        {
+          type: 'main',
+          entries: [
+            { exerciseId: 'pompes', sets: [{ reps: push }] },
+            { exerciseId: 'tractions', sets: [{ reps: pull }] },
+            { exerciseId: 'gainage', sets: [{ reps: plank }] },
+          ],
+        },
+      ],
+    })
+    const first = plan.weeks.find((w) => w.strength.some((s) => s.programId === COMMANDO_TEST_ID))!
+    const second = plan.weeks.filter((w) => w.strength.some((s) => s.programId === COMMANDO_TEST_ID))[1]
+    expect(status([], MON).nextTest).toBe(first.start)
+    const one = status([test(first.start, 25, 6, 60)], addDays(first.start, 1))
+    const two = status([test(first.start, 25, 6, 60), test(second.start, 30, 6, 75)], addDays(second.start, 1))
+    expect(one.tests).toEqual([{ day: first.start, pushUps: 25, pullUps: 6, plankSec: 60 }])
+    // Le test compte aussi comme la séance du lundi (+10), puis +30 ; au 2e test, 2 records battus (pompes, gainage) : +20.
+    expect(one.xp).toBe(10 + XP_TEST)
+    const same = status([test(first.start, 25, 6, 60), test(second.start, 25, 6, 60)], addDays(second.start, 1))
+    expect(two.xp - same.xp).toBe(2 * XP_RECORD)
+    expect(two.nextTest).toBe(plan.weeks.filter((w) => w.strength.some((s) => s.programId === COMMANDO_TEST_ID))[2].start)
   })
 })

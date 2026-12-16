@@ -11,12 +11,16 @@ import { addDays, weekStart } from '../date'
 import { itemsOn, type DayItem, type PlanEdits } from '../dayItems'
 import type { Session } from '../model'
 import type { Day } from '../types'
+import { COMMANDO_TEST_ID } from './commando'
 import type { Plan } from './plan'
 import { runOf } from './runs'
 
 export const XP_DONE = 10
 export const XP_CAUGHT_UP = 5
 export const XP_MISSED = -20
+/** Le test toutes les 4 semaines (lot 36) : +30 XP, et +10 par record battu (pompes, tractions, gainage). */
+export const XP_TEST = 30
+export const XP_RECORD = 10
 /** Le gage : 25 burpees par séance ratée depuis la dernière séance faite, 100 au plus (pas de quoi se blesser). */
 export const GAGE_PER_MISS = 25
 export const GAGE_MAX = 100
@@ -49,6 +53,30 @@ export interface CommandoStatus {
   unpaid: DayItem[]
   /** Burpees à ajouter à la prochaine séance. */
   gage: number
+  /** Les tests faits, du plus ancien au plus récent. */
+  tests: TestResult[]
+  /** Le lundi du prochain test, s'il y en a encore un au plan. */
+  nextTest: Day | null
+}
+
+/** Un test : le plus de pompes et de tractions en une série, les secondes de gainage. */
+export interface TestResult {
+  day: Day
+  pushUps: number
+  pullUps: number
+  plankSec: number
+}
+
+const TEST_MOVES = { pushUps: 'pompes', pullUps: 'tractions', plankSec: 'gainage' } as const
+
+/** Les tests du programme, d'après les séances « Commando · Test » (la meilleure série de chaque exercice). */
+export function testResults(sessions: Session[]): TestResult[] {
+  const best = (s: Session, exerciseId: string) =>
+    Math.max(0, ...s.blocks.flatMap((b) => b.entries.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets.map((x) => x.reps ?? 0))))
+  return sessions
+    .filter((s) => s.templateId === COMMANDO_TEST_ID)
+    .sort((a, b) => (a.day < b.day ? -1 : 1))
+    .map((s) => ({ day: s.day, pushUps: best(s, TEST_MOVES.pushUps), pullUps: best(s, TEST_MOVES.pullUps), plankSec: best(s, TEST_MOVES.plankSec) }))
 }
 
 type Kind = 'run' | 'strength'
@@ -77,34 +105,44 @@ export function commandoStatus(ctx: { plan: Plan; edits: PlanEdits; sessions: Se
   const planned = (day: Day, kind: Kind) => [...items, ...todays].filter((i) => i.day === day && kindOf(i) === kind).length
   const spare = (day: Day, kind: Kind) => doneOn(day, kind) - planned(day, kind) - (used.get(slotKey(day, kind)) ?? 0)
 
-  let xp = 0
-  let best = 0
+  // Ce qui fait gagner ou perdre de l'XP, daté : la perte tombe quand le délai de rattrapage est passé.
+  const events: { day: Day; delta: number }[] = []
   const pending: CommandoStatus['pending'] = []
   const missed: DayItem[] = []
   let lastDone: Day | null = null
   for (const i of items) {
     const kind = kindOf(i)!
     if (i.done) {
-      xp += XP_DONE
+      events.push({ day: i.day, delta: XP_DONE })
       lastDone = i.day
-    } else if (excused(i.day)) {
-      continue
-    } else {
+    } else if (!excused(i.day)) {
       // Rattrapée : une séance du même type en plus, le lendemain ou le surlendemain.
       const window = [1, 2].map((n) => addDays(i.day, n)).filter((d) => d <= today)
       const by = window.find((d) => spare(d, kind) > 0)
       if (by) {
         used.set(slotKey(by, kind), (used.get(slotKey(by, kind)) ?? 0) + 1)
-        xp += XP_CAUGHT_UP
+        events.push({ day: by, delta: XP_CAUGHT_UP })
         lastDone = by > (lastDone ?? '') ? by : lastDone
       } else if (addDays(i.day, CATCH_UP_DAYS) >= today) {
         pending.push({ item: i, until: addDays(i.day, CATCH_UP_DAYS) })
-        continue
       } else {
-        xp = Math.max(0, xp + XP_MISSED)
+        events.push({ day: addDays(i.day, CATCH_UP_DAYS), delta: XP_MISSED })
         missed.push(i)
       }
     }
+  }
+  // Les tests : +30 XP, +10 par record battu par rapport aux tests d'avant.
+  const tests = testResults(ctx.sessions)
+  tests.forEach((t, k) => {
+    if (t.day < startedOn || t.day > today) return
+    const before = tests.slice(0, k)
+    const records = k === 0 ? 0 : (['pushUps', 'pullUps', 'plankSec'] as const).filter((m) => t[m] > Math.max(...before.map((b) => b[m]))).length
+    events.push({ day: t.day, delta: XP_TEST + XP_RECORD * records })
+  })
+  let xp = 0
+  let best = 0
+  for (const e of events.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : b.delta - a.delta))) {
+    xp = Math.max(0, xp + e.delta)
     best = Math.max(best, xp)
   }
   // Le gage : les séances ratées pour de bon depuis la dernière séance faite (une séance faite aujourd'hui le paie).
@@ -119,5 +157,7 @@ export function commandoStatus(ctx: { plan: Plan; edits: PlanEdits; sessions: Se
     pending,
     unpaid,
     gage: Math.min(GAGE_MAX, unpaid.length * GAGE_PER_MISS),
+    tests,
+    nextTest: plan.weeks.flatMap((w) => w.strength.filter((x) => x.programId === COMMANDO_TEST_ID).map((x) => x.day)).find((d) => d >= today) ?? null,
   }
 }
