@@ -190,4 +190,4 @@ Pour reprendre une session : lire `docs/REFONTE.md` (le cahier des charges), pui
 - [x] Lot 33 — Guitare masquée (réglage « Espace Guitare » pour la remontrer) : en ligne.
 - [x] Lot 34 — Programme Commando (1/3) : option dans Plan, semaine type 5 jours (salle, course, ateliers, sortie longue) : en ligne.
 - [x] Lot 35 — Programme Commando (2/3) : débuffs (rattrapage 48 h, XP et grade, gage, bandeau rouge, pastille) : en ligne.
-- [ ] Lot 36 — Programme Commando (3/3) : test toutes les 4 semaines (pompes, tractions, gainage), +30 XP et +10 par record : sur l’essai, en attente de validation.
+- [x] Lot 36 — Programme Commando (3/3) : test toutes les 4 semaines (pompes, tractions, gainage), +30 XP et +10 par record : en ligne.
