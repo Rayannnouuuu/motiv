@@ -10,7 +10,7 @@ export const COMPARE_DAYS = 30
 
 /** Ce à quoi une preuve est rattachée : un morceau, un exo, ou les photos (un seul sujet). */
 export const subjectOf = (p: Proof): string =>
-  p.kind === 'photo' ? 'photo' : p.songId ? `song:${p.songId}` : p.exerciseId ? `exercise:${p.exerciseId}` : 'audio'
+  p.challenge ? `challenge:${p.challenge}` : p.kind === 'photo' ? 'photo' : p.songId ? `song:${p.songId}` : p.exerciseId ? `exercise:${p.exerciseId}` : 'audio'
 
 const newestFirst = (a: Proof, b: Proof) => b.day.localeCompare(a.day) || b.createdAt.localeCompare(a.createdAt)
 

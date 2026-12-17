@@ -84,7 +84,13 @@ type Kind = 'run' | 'strength'
 const kindOf = (i: DayItem): Kind | null =>
   i.item.kind === 'strength' ? 'strength' : i.item.kind === 'run' && i.item.runKind !== 'cross' && i.item.runKind !== 'race' ? 'run' : null
 
-export function commandoStatus(ctx: { plan: Plan; edits: PlanEdits; sessions: Session[] }, startedOn: Day, today: Day): CommandoStatus {
+/** `extra` : de l'XP Commando venue d'ailleurs, datée (défis du mois, lot 38). */
+export function commandoStatus(
+  ctx: { plan: Plan; edits: PlanEdits; sessions: Session[] },
+  startedOn: Day,
+  today: Day,
+  extra: { day: Day; delta: number }[] = [],
+): CommandoStatus {
   const { plan } = ctx
   // Séances faites par jour et par type (une sortie, ou une séance de muscu).
   const doneOn = (day: Day, kind: Kind) =>
@@ -139,6 +145,7 @@ export function commandoStatus(ctx: { plan: Plan; edits: PlanEdits; sessions: Se
     const records = k === 0 ? 0 : (['pushUps', 'pullUps', 'plankSec'] as const).filter((m) => t[m] > Math.max(...before.map((b) => b[m]))).length
     events.push({ day: t.day, delta: XP_TEST + XP_RECORD * records })
   })
+  for (const e of extra) if (e.day >= startedOn && e.day <= today) events.push(e)
   let xp = 0
   let best = 0
   for (const e of events.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : b.delta - a.delta))) {
