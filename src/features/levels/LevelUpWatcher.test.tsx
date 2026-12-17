@@ -15,17 +15,17 @@ afterEach(() => vi.useRealTimers())
 const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
 test('premier passage : niveaux mémorisés, pas d’animation', async () => {
-  renderWithData(<LevelUpWatcher />, { data: { guitarSessions: [g('2026-10-14', 60, [], 1200)], sportSessions: [ss([], '2026-10-14', 'p1', 600)] } })
+  renderWithData(<LevelUpWatcher />, { data: { guitarSessions: [g('2026-10-14', 60, [], 75)], sportSessions: [ss([], '2026-10-14', 'p1', 0)] } })
   await advance(3000)
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  // XP acquise gardée, 600 XP par niveau : guitare 3, sport 2, global 1 800 / 1 200 → 2.
-  expect(loadSeen()).toEqual({ global: 2, guitar: 3, sport: 2 })
+  // 75 XP + 25 par séance faite : guitare 100 → niveau 2, sport 25 → niveau 1, global 125 → niveau 2.
+  expect(loadSeen()).toEqual({ global: 2, guitar: 2, sport: 1 })
 })
 
 test('niveau gagné : grand cercle, nouveau niveau, Continuer mémorise', async () => {
   saveSeen({ global: 1, guitar: 1, sport: 1 })
-  // 1 200 XP guitare + 600 XP sport débloqués → global 1 800 → niveau 2.
-  renderWithData(<LevelUpWatcher />, { data: { guitarSessions: [g('2026-10-14', 60, [], 1200)], sportSessions: [ss([], '2026-10-14', 'p1', 600)] } })
+  // 100 XP guitare + 25 XP sport → global 125 → niveau 2.
+  renderWithData(<LevelUpWatcher />, { data: { guitarSessions: [g('2026-10-14', 60, [], 75)], sportSessions: [ss([], '2026-10-14', 'p1', 0)] } })
   await advance(1300)
   expect(screen.getByRole('dialog', { name: 'Niveau 2 atteint' })).toBeInTheDocument()
   expect(screen.getByText('1')).toBeInTheDocument() // le cercle se remplit encore sur l'ancien niveau
@@ -40,7 +40,7 @@ test('pas pendant une saisie de log', async () => {
   saveSeen({ global: 1, guitar: 1, sport: 1 })
   renderWithData(<LevelUpWatcher />, {
     route: '/log/guitare',
-    data: { guitarSessions: [g('2026-10-14', 60, [], 1200)], sportSessions: [ss([], '2026-10-14', 'p1', 600)] },
+    data: { guitarSessions: [g('2026-10-14', 60, [], 75)], sportSessions: [ss([], '2026-10-14', 'p1', 0)] },
   })
   await advance(3000)
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

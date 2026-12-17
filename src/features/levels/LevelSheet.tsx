@@ -1,7 +1,7 @@
 import { inSpace, useSpace } from '../../app/space'
 import { Icon } from '../../design/icons'
 import { TONE } from '../../design/tone'
-import { GLOBAL_XP_PER_LEVEL, XP_CYCLE_GOAL, XP_PER_LEVEL, XP_WEEK_GOAL, type DomainLevel } from '../../domain/levels'
+import { LEVEL_BASE, LEVEL_STEP, XP_CYCLE_GOAL, XP_SESSION, XP_WEEK_GOAL, type DomainLevel } from '../../domain/levels'
 import { XP_DIFFICULTY_UP, XP_LONGEST_RUN, XP_SONG_MASTERED, XP_SPORT_RECORD, XP_TEMPO_RECORD } from '../../domain/xp'
 import { useLevels } from './useLevels'
 import type { Domain } from '../../domain/types'
@@ -68,8 +68,9 @@ export function LevelSheet({ onClose }: { onClose: () => void }) {
           <p className="t-footnote px-4 text-muted">
             L'XP récompense ta progression, pas le temps passé : record de tempo +{XP_TEMPO_RECORD}, difficulté en hausse +{XP_DIFFICULTY_UP}, morceau maîtrisé
             +{XP_SONG_MASTERED}, record de muscu +{XP_SPORT_RECORD}, plus longue sortie +{XP_LONGEST_RUN}, objectif de la semaine tenu +{XP_WEEK_GOAL} par
-            discipline, objectif de cycle atteint +{XP_CYCLE_GOAL}. L'XP déjà gagnée reste acquise. Guitare et sport : {XP_PER_LEVEL.guitar} XP par niveau ;
-            global : {GLOBAL_XP_PER_LEVEL} (les deux réunies).
+            discipline, objectif de cycle atteint +{XP_CYCLE_GOAL}. Chaque séance faite : +{XP_SESSION}. L'XP déjà gagnée reste acquise. Le niveau 2 coûte{' '}
+            {LEVEL_BASE} XP, puis chaque niveau
+            {LEVEL_STEP} XP de plus.
           </p>
         </div>
       )}

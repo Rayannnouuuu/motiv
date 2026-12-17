@@ -45,6 +45,18 @@ const edits = (day: string, item: PlannedItem) => ({ profile: { ...EMPTY_PROFILE
 const longRun: PlannedItem = { kind: 'run', runKind: 'long', km: 15 }
 
 describe('TodayPage', () => {
+  test('le niveau en haut : barre d’XP, XP de la semaine, ce qu’il reste ; « Détails » ouvre la progression', async () => {
+    renderToday({ data: { sportSessions: [ss([], '2026-10-15', 'p1', 20)] } })
+    const card = screen.getByRole('region', { name: 'Niveau' })
+    // 20 XP de record + 25 pour la séance faite.
+    expect(card).toHaveTextContent('Niveau 1')
+    expect(card).toHaveTextContent('+45 XP cette semaine')
+    expect(card).toHaveTextContent('45 / 100 XP · encore 55 pour le niveau 2')
+    expect(within(card).getByRole('progressbar', { name: 'Niveau 1 : 45 / 100 XP' })).toBeInTheDocument()
+    await userEvent.click(within(card).getByRole('button', { name: 'Détails' }))
+    expect(screen.getByRole('dialog', { name: 'Progression' })).toBeInTheDocument()
+  })
+
   test('une séance prévue hier et pas faite : « La faire aujourd’hui » la déplace', async () => {
     const { actions } = renderToday({ v1: edits('2026-10-14', longRun) })
     const missed = screen.getByRole('region', { name: 'Pas faite' })

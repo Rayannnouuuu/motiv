@@ -13,7 +13,7 @@ const routes = (
   </Routes>
 )
 
-test('affiche le total, le détail et la jauge du domaine', () => {
+test('affiche le total (avec la séance faite), le détail et la jauge du niveau', () => {
   const result = {
     total: 68,
     lines: [
@@ -22,10 +22,12 @@ test('affiche le total, le détail et la jauge du domaine', () => {
     ],
   }
   renderWithData(routes, { route: { pathname: '/xp', state: { result, domain: 'guitar' } } })
-  expect(screen.getByText('+68 XP')).toBeInTheDocument()
+  // +25 pour la séance faite (lot 37).
+  expect(screen.getByText('+93 XP')).toBeInTheDocument()
+  expect(screen.getByText('Séance faite')).toBeInTheDocument()
   expect(screen.getByText('45 min jouées')).toBeInTheDocument()
   expect(screen.getByText('Record de tempo · Legato 4')).toBeInTheDocument()
-  expect(screen.getByRole('progressbar', { name: /Guitare/ })).toBeInTheDocument()
+  expect(screen.getByRole('progressbar', { name: /^Niveau \d+ : / })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Continuer' })).toHaveAttribute('href', '/')
 })
 
