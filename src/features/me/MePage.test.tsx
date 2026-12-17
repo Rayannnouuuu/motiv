@@ -85,10 +85,11 @@ describe('MePage', () => {
   })
 
   test('cercle de niveau : ouvre le détail, se ferme', async () => {
-    renderMe({ data: { guitarSessions: [g('2026-10-14', 60, [], 640)] } })
+    // 15 XP + 25 pour la séance faite : 40 / 100 XP au niveau 1.
+    renderMe({ data: { guitarSessions: [g('2026-10-14', 60, [], 15)] } })
     await userEvent.click(screen.getByRole('button', { name: 'Niveau 1, voir la progression' }))
     const sheet = screen.getByRole('dialog', { name: 'Progression' })
-    expect(within(sheet).getByText('40 / 600 XP')).toBeInTheDocument()
+    expect(within(sheet).getByText('40 / 100 XP')).toBeInTheDocument()
     expect(within(sheet).getByText(/L'XP récompense ta progression/)).toBeInTheDocument()
     await userEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

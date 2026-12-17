@@ -5,7 +5,7 @@ import { Icon } from '../../design/icons'
 import { TONE } from '../../design/tone'
 import { describeTarget, isChallengeMet } from '../../domain/challenges'
 import { guitarMoment, sportMoment, WEEK_MILESTONES, type GoalMoment } from '../../domain/goalMoment'
-import { XP_WEEK_GOAL } from '../../domain/levels'
+import { XP_SESSION, XP_WEEK_GOAL } from '../../domain/levels'
 import { useLevels } from '../levels/useLevels'
 import { useRhythm } from '../week/useRhythm'
 import type { Domain } from '../../domain/types'
@@ -130,12 +130,17 @@ export function XpResultPage() {
   if (!state?.result) return <Navigate to="/" replace />
 
   const { domain } = state
-  // Objectif de la semaine tenu par ce log : son bonus (calculé, pas stocké sur la séance) s'affiche avec le reste.
+  // La séance faite (lot 37) et l'objectif de la semaine tenu : leurs bonus (calculés, pas stockés sur la séance) s'affichent
+  // avec le reste. Une correction de séance ne rapporte pas une deuxième fois la séance.
+  const session: XpResult = state.edited
+    ? state.result
+    : { total: state.result.total + XP_SESSION, lines: [{ label: 'Séance faite', xp: XP_SESSION }, ...state.result.lines] }
   const result: XpResult =
     moment?.kind === 'weekDone'
-      ? { total: state.result.total + XP_WEEK_GOAL, lines: [...state.result.lines, { label: 'Objectif de la semaine tenu', xp: XP_WEEK_GOAL }] }
-      : state.result
-  const lvl = levels[domain]
+      ? { total: session.total + XP_WEEK_GOAL, lines: [...session.lines, { label: 'Objectif de la semaine tenu', xp: XP_WEEK_GOAL }] }
+      : session
+  // Un seul niveau à suivre : le global (la guitare est masquée par défaut).
+  const lvl = levels.global
   const fireworks = fireworksFor(moment, met.length > 0, WEEK_MILESTONES.includes(rhythm.streak.weeks))
 
   return (
@@ -174,9 +179,7 @@ export function XpResultPage() {
       </ul>
       <div className="animate-rise rounded-xl bg-surface p-4 shadow-card" style={{ animationDelay: '160ms' }}>
         <div className="t-subhead flex justify-between">
-          <span className="font-semibold">
-            {LABEL[domain]} · niveau {lvl.level}
-          </span>
+          <span className="font-semibold">Niveau {lvl.level}</span>
           <span className="text-muted tabular-nums">
             {lvl.xpInLevel} / {lvl.perLevel}
           </span>
@@ -186,7 +189,7 @@ export function XpResultPage() {
           from={Math.max(0, lvl.xpInLevel - result.total)}
           max={lvl.perLevel}
           color={domain}
-          label={`${LABEL[domain]} : ${lvl.xpInLevel} / ${lvl.perLevel} XP`}
+          label={`Niveau ${lvl.level} : ${lvl.xpInLevel} / ${lvl.perLevel} XP`}
           className="mt-2.5 h-2.5"
         />
       </div>
