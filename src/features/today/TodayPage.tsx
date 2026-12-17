@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { LevelCard } from '../levels/LevelCard'
+import { MonthlyCard, MonthlyFailed } from '../monthly/MonthlyCard'
 import { CommandoAlert } from '../marathon/CommandoAlert'
 import { Link, useNavigate } from 'react-router-dom'
 import { inSpace, useSpace } from '../../app/space'
@@ -190,7 +191,9 @@ export function TodayPage() {
       <div className="flex flex-col gap-6">
         <StorageNotices />
         <CommandoAlert />
+        <MonthlyFailed />
         <LevelCard />
+        <MonthlyCard />
         <MorningCheckin />
 
         {reviewDue(v1.profile.reviews, today) && (

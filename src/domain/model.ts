@@ -193,6 +193,8 @@ export interface Proof {
   exerciseId?: string
   songId?: string
   durationSec?: number
+  /** Photo de preuve d'un défi du mois (lot 38) : le mois, « 2026-12 ». Hors des photos de progression. */
+  challenge?: string
 }
 
 export interface Idea {
