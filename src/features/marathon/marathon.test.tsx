@@ -214,6 +214,21 @@ describe('plan', () => {
     expect(actions.setCommando).toHaveBeenCalledWith(true)
   })
 
+  test('mode reprise : un interrupteur dans Plan ; activé, la semaine de reprise en cours', async () => {
+    const { actions } = render(<WeekPage />, '/plan', '/plan', base)
+    await userEvent.click(screen.getByRole('switch', { name: /^Mode reprise/ }))
+    expect(actions.saveMarathon).toHaveBeenCalledWith({ ...base, reprise: '2026-10-19' })
+  })
+
+  test('mode reprise activé : semaine 1 sur 3 ; le couper l’enlève du profil', async () => {
+    const { actions } = render(<WeekPage />, '/plan', '/plan', { ...base, reprise: '2026-10-19' })
+    const toggle = screen.getByRole('switch', { name: /^Mode reprise/ })
+    expect(toggle).toBeChecked()
+    expect(screen.getByText('Semaine 1 sur 3')).toBeInTheDocument()
+    await userEvent.click(toggle)
+    expect(actions.saveMarathon).toHaveBeenCalledWith(base)
+  })
+
   test('Plan sans course : « Préparer une course » ouvre le questionnaire', async () => {
     render(<WeekPage />, '/plan', '/plan', undefined)
     await userEvent.click(screen.getByRole('button', { name: /Préparer une course/ }))

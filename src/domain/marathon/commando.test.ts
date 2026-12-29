@@ -72,3 +72,23 @@ describe('programme Commando', () => {
     tests.slice(1).forEach((w, k) => expect(w.index - tests[k].index).toBe(4))
   })
 })
+
+describe('programme Commando en reprise (lot 39)', () => {
+  const r = commandoPlan(generatePlan(commandoProfile({ ...m, reprise: TODAY }), 75, [], TODAY), m.race.day)
+  const name = (w: (typeof r.weeks)[number]) => [
+    ...w.runs.map((x) => `${weekday(w.start, x.day)} ${x.kind}`),
+    ...w.strength.map((s) => `${weekday(w.start, s.day)} ${s.programId}${s.light ? ' léger' : ''}`),
+  ]
+
+  test('1re semaine : haut du corps léger, course facile, pas d’ateliers ni de jambes', () => {
+    const w = r.weeks[0]
+    expect(w.runs.some((x) => x.kind === 'commando')).toBe(false)
+    expect(w.strength).toEqual([expect.objectContaining({ programId: COMMANDO_UPPER_ID, light: true })])
+  })
+
+  test('2e semaine : ateliers allégés et bas du corps léger', () => {
+    expect(name(r.weeks[1])).toEqual(expect.arrayContaining(['jeu commando', `lun ${COMMANDO_UPPER_ID} léger`, `ven ${COMMANDO_LOWER_ID} léger`]))
+    const ateliers = r.weeks[1].runs.find((x) => x.kind === 'commando')!
+    expect(ateliers.segments.filter((s) => s.pace === 'station')).toHaveLength(3)
+  })
+})

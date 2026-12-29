@@ -122,9 +122,13 @@ export function commandoPlan(plan: Plan, raceDay: Day, offDays: Day[] = []): Pla
     const thursday = runs.find((r) => r.day === thu)
     const frozen = plan.frozen !== null && w.index === plan.current
     const t = Math.min(1, w.index / Math.max(1, n - 4))
-    const lighter = w.deload || w.phase === 'taper'
+    // Reprise (lot 39) : 1re semaine sans ateliers ni jambes ; ensuite tout en léger.
+    const reprise = w.reprise
+    const lighter = w.deload || w.phase === 'taper' || reprise !== undefined
     const withAteliers = runs.map((r) =>
-      r === thursday && !raceWeek && !frozen && !w.sick && r.kind !== 'cross' ? commandoRun(thu, Math.max(RULES.minLongKm - 1, r.km), t, lighter, easySec) : r,
+      r === thursday && !raceWeek && !frozen && !w.sick && reprise !== 0 && r.kind !== 'cross'
+        ? commandoRun(thu, reprise !== undefined ? r.km : Math.max(RULES.minLongKm - 1, r.km), reprise !== undefined ? 0 : t, lighter, easySec)
+        : r,
     )
     const firstTaper = w.phase === 'taper' && plan.weeks[w.index - 1]?.phase !== 'taper'
     const strength: PlannedStrength[] =
@@ -133,8 +137,10 @@ export function commandoPlan(plan: Plan, raceDay: Day, offDays: Day[] = []): Pla
         : (
             [
               // Semaine allégée : le test du lundi, jambes fraîches, à la place du haut du corps.
-              w.deload ? ([UPPER_DAY, COMMANDO_TEST_ID, COMMANDO_NAMES.test] as const) : ([UPPER_DAY, COMMANDO_UPPER_ID, COMMANDO_NAMES.upper] as const),
-              ...(w.phase === 'taper' ? [] : [[LOWER_DAY, COMMANDO_LOWER_ID, COMMANDO_NAMES.lower] as const]),
+              w.deload && reprise === undefined
+                ? ([UPPER_DAY, COMMANDO_TEST_ID, COMMANDO_NAMES.test] as const)
+                : ([UPPER_DAY, COMMANDO_UPPER_ID, COMMANDO_NAMES.upper] as const),
+              ...(w.phase === 'taper' || reprise === 0 ? [] : [[LOWER_DAY, COMMANDO_LOWER_ID, COMMANDO_NAMES.lower] as const]),
             ] as const
           )
             .map(([d, programId, name]) => ({ day: addDays(w.start, d), light: lighter && programId !== COMMANDO_TEST_ID, programId, name }))

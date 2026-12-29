@@ -57,6 +57,8 @@ export interface MarathonProfile {
   sickWeeks: Day[]
   /** Jours précis où tu n'es pas disponible (ni course ni muscu). Facultatif : absent des profils d'avant. */
   offDays?: Day[]
+  /** Mode reprise (lot 39) : le lundi où il a commencé ; 3 semaines douces. Facultatif : pas de migration. */
+  reprise?: Day
 }
 
 export type RunnerLevel = 'experienced' | 'regular' | 'beginner'
