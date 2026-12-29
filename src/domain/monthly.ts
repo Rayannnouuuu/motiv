@@ -116,6 +116,18 @@ export interface MonthlyCtx {
   weightKg: number | null
   /** Semaines déclarées malades (lundis). */
   sickWeeks: Day[]
+  /** Pause muscu (blessure) : un défi de muscu ne coûte rien un mois où elle a compté. */
+  strengthPause?: { from: Day; to?: Day }
+}
+
+const STRENGTH_CHECKS: MonthlyCheck['kind'][] = ['reps', 'relative']
+
+/** Le défi du mois est de la muscu et la pause muscu (blessure) a compté pendant ce mois. */
+export function pausedFor(month: string, ctx: MonthlyCtx): boolean {
+  const p = ctx.strengthPause
+  return (
+    p !== undefined && STRENGTH_CHECKS.includes(challengeOf(month).check.kind) && p.from <= lastDay(month) && (p.to === undefined || p.to > firstDay(month))
+  )
 }
 
 export interface MonthlyProgress {
@@ -198,7 +210,7 @@ export function monthlyResults(ctx: MonthlyCtx, today: Day): MonthResult[] {
   for (let m = MONTHLY_FROM; m <= monthOf(today); m = nextMonth(m)) {
     const p = progressOf(m, ctx, today)
     const sick = ctx.sickWeeks.some((w) => w <= lastDay(m) && addDays(w, 6) >= firstDay(m))
-    const status = p.done ? 'done' : m === monthOf(today) ? 'current' : sick ? 'excused' : 'failed'
+    const status = p.done ? 'done' : m === monthOf(today) ? 'current' : sick || pausedFor(m, ctx) ? 'excused' : 'failed'
     out.push({ month: m, challenge: challengeOf(m), status, doneOn: p.doneOn })
   }
   return out

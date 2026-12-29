@@ -72,15 +72,19 @@ const ATELIERS: [number, number, number, number, number][] = [
  * La séance des ateliers : `t` l'avancée dans le programme (0 → 1 au pic), deux crans de moins en semaine allégée
  * ou en affûtage. Le footing se partage entre les ateliers, à l'allure facile.
  */
-export function commandoRun(day: Day, km: number, t: number, lighter: boolean, easySec: number): PlannedRun {
+export function commandoRun(day: Day, km: number, t: number, lighter: boolean, easySec: number, wristFree = false): PlannedRun {
   const i = Math.min(ATELIERS.length - 1, Math.floor((t / 0.85) * ATELIERS.length))
   const [n, push, squat, burpee, plank] = ATELIERS[Math.max(0, lighter ? i - 2 : i)]
+  // Poignet blessé (pause muscu) : rien sur les mains. Fentes à la place des pompes, squats sautés à la place des burpees,
+  // chaise contre un mur à la place du gainage.
+  const what = wristFree
+    ? `${push} fentes · ${squat} squats · ${burpee} squats sautés · ${plank} s de chaise contre un mur`
+    : `${push} pompes · ${squat} squats · ${burpee} burpees · ${plank} s de gainage`
   const warm = 10 * 60
   const cool = 5 * 60
   const foot = Math.max(180, Math.round((km * easySec - warm - cool) / n / 30) * 30)
   // Durée d'un atelier : environ 2 s par pompe et par squat, 4 s par burpee, le gainage, et 30 s pour passer de l'un à l'autre.
   const station = push * 2 + squat * 2 + burpee * 4 + plank + 30
-  const what = `${push} pompes · ${squat} squats · ${burpee} burpees · ${plank} s de gainage`
   const segments: Segment[] = [
     { label: 'Échauffement', sec: warm, pace: 'easy' },
     ...Array.from({ length: n }, (_, k) => [
@@ -122,19 +126,25 @@ export function commandoPlan(plan: Plan, raceDay: Day, offDays: Day[] = []): Pla
     const thursday = runs.find((r) => r.day === thu)
     const frozen = plan.frozen !== null && w.index === plan.current
     const t = Math.min(1, w.index / Math.max(1, n - 4))
-    const lighter = w.deload || w.phase === 'taper'
+    // Reprise (lot 39) : 1re semaine sans ateliers ni jambes ; ensuite tout en léger.
+    const reprise = w.reprise
+    const lighter = w.deload || w.phase === 'taper' || reprise !== undefined
     const withAteliers = runs.map((r) =>
-      r === thursday && !raceWeek && !frozen && !w.sick && r.kind !== 'cross' ? commandoRun(thu, Math.max(RULES.minLongKm - 1, r.km), t, lighter, easySec) : r,
+      r === thursday && !raceWeek && !frozen && !w.sick && reprise !== 0 && r.kind !== 'cross'
+        ? commandoRun(thu, reprise !== undefined ? r.km : Math.max(RULES.minLongKm - 1, r.km), reprise !== undefined ? 0 : t, lighter, easySec, w.noStrength)
+        : r,
     )
     const firstTaper = w.phase === 'taper' && plan.weeks[w.index - 1]?.phase !== 'taper'
     const strength: PlannedStrength[] =
-      w.sick || raceWeek || (w.phase === 'taper' && !firstTaper)
+      w.sick || w.noStrength || raceWeek || (w.phase === 'taper' && !firstTaper)
         ? []
         : (
             [
               // Semaine allégée : le test du lundi, jambes fraîches, à la place du haut du corps.
-              w.deload ? ([UPPER_DAY, COMMANDO_TEST_ID, COMMANDO_NAMES.test] as const) : ([UPPER_DAY, COMMANDO_UPPER_ID, COMMANDO_NAMES.upper] as const),
-              ...(w.phase === 'taper' ? [] : [[LOWER_DAY, COMMANDO_LOWER_ID, COMMANDO_NAMES.lower] as const]),
+              w.deload && reprise === undefined
+                ? ([UPPER_DAY, COMMANDO_TEST_ID, COMMANDO_NAMES.test] as const)
+                : ([UPPER_DAY, COMMANDO_UPPER_ID, COMMANDO_NAMES.upper] as const),
+              ...(w.phase === 'taper' || reprise === 0 ? [] : [[LOWER_DAY, COMMANDO_LOWER_ID, COMMANDO_NAMES.lower] as const]),
             ] as const
           )
             .map(([d, programId, name]) => ({ day: addDays(w.start, d), light: lighter && programId !== COMMANDO_TEST_ID, programId, name }))

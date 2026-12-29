@@ -50,7 +50,9 @@ export function toMuscu(p: Program): MuscuProgram {
 
 /** Nombre de séances de muscu voulues dans la semaine. */
 function wanted(w: PlanWeek, rotationSize: number): number {
-  if (w.sick) return 0
+  if (w.sick || w.noStrength) return 0
+  // Reprise (lot 39) : 1 séance la 1re semaine, 2 ensuite, légères.
+  if (w.reprise !== undefined) return Math.min(rotationSize, w.reprise === 0 ? 1 : 2)
   if (w.phase === 'taper') return w.strength.length > 0 ? 1 : 0
   const n = w.phase === 'specific' ? 2 : 3
   return Math.min(rotationSize, w.deload ? n - 1 : n)
@@ -126,7 +128,7 @@ export function combineMuscu(plan: Plan, input: MuscuInput): Plan {
       return late && p.lower && runner ? runner : p
     })
     const from = current ? (input.doneToday ? addDays(today, 1) : today) : w.start
-    const strength = placeWeek(w, programs, from, raceDay, w.phase === 'taper' || w.deload, off)
+    const strength = placeWeek(w, programs, from, raceDay, w.phase === 'taper' || w.deload || w.reprise !== undefined, off)
     // La rotation avance du nombre de séances placées (la suivante reprend où on s'est arrêté).
     pointer += strength.length
     return { ...w, strength }

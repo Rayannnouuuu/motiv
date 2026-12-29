@@ -39,7 +39,7 @@ export function MonthlyCard() {
   const { saveProof } = useActions()
   const { busy, error, run } = useRun()
   const input = useRef<HTMLInputElement>(null)
-  const { month, progress } = useMonthly()
+  const { month, progress, paused } = useMonthly()
   const challenge = challengeOf(month)
   const left = daysBetween(today, firstDay(nextMonth(month)))
   const { check } = challenge
@@ -101,6 +101,9 @@ export function MonthlyCard() {
           />
           <p className="t-footnote tabular-nums">{measured(check, progress.value ?? 0, progress.target)}</p>
         </>
+      )}
+      {paused && !progress.done && (
+        <p className="t-subhead font-semibold">Muscu en pause (blessure) : ce défi ne te coûtera rien ce mois-ci. Soigne-toi d’abord.</p>
       )}
       {error && (
         <p role="alert" className="t-footnote text-danger">

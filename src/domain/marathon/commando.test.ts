@@ -72,3 +72,41 @@ describe('programme Commando', () => {
     tests.slice(1).forEach((w, k) => expect(w.index - tests[k].index).toBe(4))
   })
 })
+
+describe('programme Commando en reprise (lot 39)', () => {
+  const r = commandoPlan(generatePlan(commandoProfile({ ...m, reprise: TODAY }), 75, [], TODAY), m.race.day)
+  const name = (w: (typeof r.weeks)[number]) => [
+    ...w.runs.map((x) => `${weekday(w.start, x.day)} ${x.kind}`),
+    ...w.strength.map((s) => `${weekday(w.start, s.day)} ${s.programId}${s.light ? ' léger' : ''}`),
+  ]
+
+  test('1re semaine : haut du corps léger, course facile, pas d’ateliers ni de jambes', () => {
+    const w = r.weeks[0]
+    expect(w.runs.some((x) => x.kind === 'commando')).toBe(false)
+    expect(w.strength).toEqual([expect.objectContaining({ programId: COMMANDO_UPPER_ID, light: true })])
+  })
+
+  test('2e semaine : ateliers allégés et bas du corps léger', () => {
+    expect(name(r.weeks[1])).toEqual(expect.arrayContaining(['jeu commando', `lun ${COMMANDO_UPPER_ID} léger`, `ven ${COMMANDO_LOWER_ID} léger`]))
+    const ateliers = r.weeks[1].runs.find((x) => x.kind === 'commando')!
+    expect(ateliers.segments.filter((s) => s.pace === 'station')).toHaveLength(3)
+  })
+})
+
+describe('pause muscu (blessure, lot 39)', () => {
+  const paused = commandoPlan(generatePlan(commandoProfile({ ...m, strengthPause: { from: TODAY } }), 75, [], TODAY), m.race.day)
+
+  test('plus aucune séance de salle, et des ateliers sans les mains', () => {
+    for (const w of paused.weeks) expect(w.strength).toEqual([])
+    const ateliers = paused.weeks[0].runs.find((r) => r.kind === 'commando')!
+    expect(ateliers.segments.find((s) => s.pace === 'station')!.label).toMatch(/fentes · \d+ squats · \d+ squats sautés · \d+ s de chaise contre un mur$/)
+    expect(ateliers.detail).not.toMatch(/pompes|burpees|gainage/)
+  })
+
+  test('coupée : la salle revient à partir de la semaine où elle est coupée', () => {
+    const until = addDays(TODAY, 28)
+    const back = commandoPlan(generatePlan(commandoProfile({ ...m, strengthPause: { from: TODAY, to: until } }), 75, [], TODAY), m.race.day)
+    expect(back.weeks[0].strength).toEqual([])
+    expect(back.weeks.find((w) => w.start === until)!.strength.length).toBeGreaterThan(0)
+  })
+})

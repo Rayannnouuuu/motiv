@@ -5,7 +5,8 @@ import { useActions, useAppData } from '../../data/AppDataContext'
 import { Icon } from '../../design/icons'
 import { TONE } from '../../design/tone'
 import { addDays, daysBetween, isoWeek, shortDate, weekStart } from '../../domain/date'
-import { PHASE_LABELS, type Phase, type Plan } from '../../domain/marathon/plan'
+import { PHASE_LABELS, RULES, type Phase, type Plan } from '../../domain/marathon/plan'
+import { strengthPausedOn } from '../../domain/marathon/profile'
 import { runOf } from '../../domain/marathon/runs'
 import { getSkill } from '../../content/guitar'
 import { weekFocus } from '../../domain/guitar/session'
@@ -107,7 +108,7 @@ export function WeekPage() {
   const mk = useMarathon()
   const commando = useCommandoStatus()
   const start = useStartPlanned()
-  const { setOffDay, savePlanEdits, setCommando } = useActions()
+  const { setOffDay, savePlanEdits, setCommando, saveMarathon } = useActions()
   const navigate = useNavigate()
   const [openDay, setOpenDay] = useState<string | null>(null)
   const monday = weekStart(today)
@@ -121,6 +122,10 @@ export function WeekPage() {
   const off = new Set(mk?.m.offDays ?? [])
   const { week: goals, streak } = useRhythm()
   const plan = mk?.plan ?? null
+  // Pause muscu en cours (blessure, lot 39).
+  const paused = mk ? strengthPausedOn(mk.m, today) : false
+  // Mode reprise en cours (lot 39) : la semaine (0, 1 ou 2) d'après le plan.
+  const reprise = plan?.weeks[plan.current]?.reprise
   const planWeek = currentWeek(plan)
   const race = mk?.m.race.kind ?? 'marathon'
   const sportGoal = goals.sport
@@ -275,6 +280,31 @@ export function WeekPage() {
         {mk && (
           <Group footer="5 jours : salle haut du corps (lundi), séance dure de course (mardi), ateliers au poids du corps (jeudi), salle bas du corps (vendredi), sortie longue (dimanche). Remplace ta muscu Push / Pull / Legs ; la course reste celle de ta course.">
             <SwitchRow title="Programme Commando" checked={mk.commando} onChange={(on) => void setCommando(on)} />
+          </Group>
+        )}
+
+        {mk && (
+          <Group footer="Blessé (poignet, épaule…) : plus aucune séance de muscu, ateliers Commando sans les mains (fentes, squats sautés, chaise contre un mur), et un défi du mois de muscu ne coûte rien. Coupe-la une fois guéri.">
+            <SwitchRow
+              title="Pause muscu (blessure)"
+              subtitle={paused ? `Depuis le ${shortDate(mk.m.strengthPause!.from)}` : undefined}
+              checked={paused}
+              onChange={(on) => void saveMarathon({ ...mk.m, strengthPause: on ? { from: today } : { from: mk.m.strengthPause?.from ?? today, to: today } })}
+            />
+          </Group>
+        )}
+
+        {mk && (
+          <Group footer="Jambes en compote, reprise après une pause ? 3 semaines douces : 10 puis 12,5 puis 15 km, sorties de 3 km au moins, pas de séance dure les 2 premières semaines, salle légère (sans jambes la 1re semaine). Ensuite le plan reprend sa progression.">
+            <SwitchRow
+              title="Mode reprise"
+              subtitle={reprise !== undefined ? `Semaine ${reprise + 1} sur ${RULES.repriseKm.length}` : '3 semaines'}
+              checked={reprise !== undefined}
+              onChange={(on) => {
+                const { reprise: _, ...rest } = mk.m
+                void saveMarathon(on ? { ...rest, reprise: monday } : rest)
+              }}
+            />
           </Group>
         )}
 

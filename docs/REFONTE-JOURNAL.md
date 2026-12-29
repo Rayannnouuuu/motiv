@@ -193,3 +193,4 @@ Pour reprendre une session : lire `docs/REFONTE.md` (le cahier des charges), pui
 - [x] Lot 36 — Programme Commando (3/3) : test toutes les 4 semaines (pompes, tractions, gainage), +30 XP et +10 par record : en ligne.
 - [x] Lot 37 — L’XP bien visible (carte Niveau en haut d’Aujourd’hui) et des niveaux rapides (+25 XP par séance, 100 XP pour le niveau 2) : en ligne.
 - [x] Lot 38 — Défi du mois imposé (validation auto ou photo, +100 XP, raté −100 XP Commando et bandeau rouge) : en ligne.
+- [ ] Lot 39 — Mode reprise (3 semaines douces : 10, 12,5 puis 15 km, pas de séance dure) et pause muscu (blessure : plus de muscu, ateliers sans les mains) : sur l’essai, en attente de validation.

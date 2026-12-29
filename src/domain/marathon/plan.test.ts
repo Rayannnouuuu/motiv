@@ -455,3 +455,35 @@ describe('jamais trop léger : aucune sortie sous 4 km, sortie longue de 6 km au
     }
   })
 })
+
+describe('mode reprise (lot 39)', () => {
+  const p = profile({ level: { weeklyKm: 25, longestKm: 10, years: 1, chrono: null }, constraints: { days: [1, 3, 5, 6], longRunDay: 6, gym: true } })
+  const monday = addDays(TODAY, 21)
+  const plan = generatePlan({ ...p, reprise: monday }, 75, [], monday)
+
+  test('3 semaines douces : 10, 12,5 puis 15 km, 3 sorties au plus, de 3 km au moins, sortie longue de 4, 5 puis 6 km', () => {
+    const weeks = plan.weeks.slice(plan.current, plan.current + 3)
+    expect(weeks.map((w) => w.reprise)).toEqual([0, 1, 2])
+    expect(weeks.map((w) => w.km)).toEqual([10, 12.5, 15])
+    expect(weeks.map((w) => w.longKm)).toEqual([4, 5, 6])
+    for (const w of weeks) {
+      expect(w.runs.length).toBeLessThanOrEqual(3)
+      for (const r of w.runs) expect(r.km).toBeGreaterThanOrEqual(3)
+      expect(w.strength.every((s) => s.light)).toBe(true)
+    }
+    expect(plan.alerts).toContain('Reprise : semaine 1 sur 3. Moins de km, pas de séance dure, salle légère : le corps reprend l’habitude.')
+  })
+
+  test('pas de séance dure les 2 premières semaines, une la 3e ; pas de renfo la 1re', () => {
+    const hard = (i: number) => plan.weeks[plan.current + i].runs.filter((r) => HARD_KINDS.has(r.kind)).length
+    expect([hard(0), hard(1), hard(2)]).toEqual([0, 0, 1])
+    expect(plan.weeks[plan.current].strength).toEqual([])
+  })
+
+  test('ensuite, le plan reprend sa progression depuis la reprise', () => {
+    const after = plan.weeks[plan.current + 3]
+    expect(after.reprise).toBeUndefined()
+    expect(after.km).toBeGreaterThan(15)
+    expect(after.km).toBeLessThanOrEqual(25)
+  })
+})

@@ -7,7 +7,7 @@ import type { Day } from '../types'
 import { paces, typicalPace, type PaceKind, type Paces } from './paces'
 import { commandoRun } from './commando'
 import { RUNNER_TEMPLATE_ID } from './strength'
-import { isCautious, RACE_KM, runnerLevel, weekdayOf, type MarathonProfile, type RaceKind, type RunnerLevel, type Weekday } from './profile'
+import { isCautious, RACE_KM, runnerLevel, strengthPausedOn, weekdayOf, type MarathonProfile, type RaceKind, type RunnerLevel, type Weekday } from './profile'
 
 export type Phase = 'base' | 'development' | 'specific' | 'taper'
 export type RunKind =
@@ -78,6 +78,10 @@ export interface PlanWeek {
   strength: PlannedStrength[]
   /** Km faits : null pour une semaine à venir. */
   doneKm: number | null
+  /** Semaine de reprise : 0, 1 ou 2 (lot 39) ; absente hors reprise. */
+  reprise?: number
+  /** Pause muscu (blessure, lot 39) : pas de muscu cette semaine, ni ateliers qui chargent les poignets. */
+  noStrength?: boolean
 }
 
 /** Une sortie faite (séance sport avec le mouvement « course »). */
@@ -136,6 +140,13 @@ export const RULES = {
   minStartKmWalkRun: 14,
   minLongKm: 6,
   minEasyKm: 4,
+  /**
+   * Mode reprise (lot 39) : 3 semaines douces quand le corps n'a plus l'habitude. Km de la semaine, sortie longue, et
+   * sorties de 3 km au moins ; pas de séance dure les 2 premières semaines, 3 sorties au plus, muscu légère.
+   */
+  repriseKm: [10, 12.5, 15],
+  repriseLong: [4, 5, 6],
+  repriseEasy: 3,
   /** Un test sur 5 km toutes les 6 semaines (base et développement) : ton temps recale les allures. */
   testEvery: 6,
   /** Plan long : le bloc marathon (7 semaines de développement, 8 de spécifique) ; avant, un bloc vitesse. */
@@ -212,6 +223,10 @@ interface WeekShape {
   test: boolean
   /** Plafond de la sortie longue cette semaine : +10 % sur la plus longue du dernier mois. */
   longMax?: number
+  /** Semaine de reprise : 0, 1 ou 2 (lot 39). */
+  reprise?: number
+  /** Pause muscu (blessure, lot 39) : aucune séance de muscu. */
+  noStrength?: boolean
   start: Day
   phase: Phase
   deload: boolean
@@ -432,7 +447,7 @@ function weekSessions(w: WeekShape, c: Ctx): { runs: PlannedRun[]; strength: Pla
     return { runs: runs.map((r) => ({ ...r, fastKm: 0 })), strength: [] }
   }
 
-  const maxRuns = Math.min(walkRun ? 4 : { experienced: 5, regular: 5, beginner: 4 }[level], cautious ? 4 : 5)
+  const maxRuns = w.reprise !== undefined ? 3 : Math.min(walkRun ? 4 : { experienced: 5, regular: 5, beginner: 4 }[level], cautious ? 4 : 5)
   const runDays = pickDays(days, longDay, Math.min(days.length, maxRuns)).filter((d) => dayOf(d) >= c.from)
   const hasLong = runDays.includes(longDay)
   const easySec = c.paces.secPerKm.easy?.[1] ?? longPace
@@ -453,7 +468,10 @@ function weekSessions(w: WeekShape, c: Ctx): { runs: PlannedRun[]; strength: Pla
             ? ['racePace', 'threshold']
             : ['racePace']
   if (w.test && qualityKinds.length > 0) qualityKinds[0] = 'test'
-  let q = Math.min(qualityKinds.length, w.deload || cautious || w.test || w.index < 2 || w.km < 30 ? 1 : 2)
+  let q =
+    w.reprise !== undefined
+      ? Math.min(qualityKinds.length, w.reprise < 2 ? 0 : 1)
+      : Math.min(qualityKinds.length, w.deload || cautious || w.test || w.index < 2 || w.km < 30 ? 1 : 2)
   q = Math.max(0, Math.min(q, runDays.length - 2))
   // Jours de qualité : loin de la sortie longue, jamais la veille ni le lendemain, jamais deux jours de suite.
   const others = runDays.filter((d) => d !== longDay)
@@ -484,7 +502,7 @@ function weekSessions(w: WeekShape, c: Ctx): { runs: PlannedRun[]; strength: Pla
   // Le reste en footings faciles (récupération le lendemain de la sortie longue), et toujours 3 sorties dans la semaine.
   // Des footings qui comptent : 6 km dès 30 km par semaine ; la sortie longue cède la place qu'il faut, jusqu'à 40 % de la semaine.
   let easyDays = runDays.filter((d) => d !== longDay && !qRuns.some((r) => r.day === dayOf(d)))
-  const minEasy = walkRun ? RULES.minEasyKm : clamp(round05(w.km * 0.2), RULES.minEasyKm, 6)
+  const minEasy = w.reprise !== undefined ? RULES.repriseEasy : walkRun ? RULES.minEasyKm : clamp(round05(w.km * 0.2), RULES.minEasyKm, 6)
   const longTarget = Math.min(round05(w.longKm), w.longMax ?? Infinity)
   let longKm = hasLong ? longTarget : 0
   if (hasLong && !walkRun && easyDays.length > 0) longKm = Math.min(longKm, Math.max(round05(w.km * 0.4), floor05(w.km - qKm - minEasy * easyDays.length)))
@@ -519,10 +537,10 @@ function weekSessions(w: WeekShape, c: Ctx): { runs: PlannedRun[]; strength: Pla
         ? 8
         : Math.max(minEasy, Math.min(14, round05(w.longKm), round05(Math.max(w.longKm * 0.6, w.km * 0.3))))
   // Demi-km par défaut, le reste sur le premier : la somme tombe juste.
-  const each = Math.min(maxEasy, Math.max(RULES.minEasyKm, Math.floor((rest / Math.max(1, easyDays.length)) * 2) / 2))
+  const each = Math.min(maxEasy, Math.max(minEasy, Math.floor((rest / Math.max(1, easyDays.length)) * 2) / 2))
   const extra = Math.max(0, Math.min(maxEasy - each, round05(rest - each * easyDays.length)))
   // Accélérations à la fin d'un footing par semaine (pas celui du lendemain de la sortie longue).
-  let strides = !walkRun && !w.frozen && !w.sick
+  let strides = !walkRun && !w.frozen && !w.sick && w.reprise !== 0
   for (const [i, d] of easyDays.entries()) {
     const km = i === 0 ? each + extra : each
     const recovery = !walkRun && hasLong && d === (longDay + 1) % 7
@@ -578,7 +596,16 @@ function weekSessions(w: WeekShape, c: Ctx): { runs: PlannedRun[]; strength: Pla
   runs.sort((a, b) => (a.day < b.day ? -1 : 1))
 
   // Renfo : 2 en base et développement, 1 en spécifique, 1 légère au début de l'affûtage, aucune les 10 derniers jours.
-  const want = w.sick ? 0 : w.phase === 'base' || w.phase === 'development' ? 2 : w.phase === 'specific' || w.firstTaper ? 1 : 0
+  const want =
+    w.sick || w.noStrength || w.reprise === 0
+      ? 0
+      : w.reprise !== undefined
+        ? 1
+        : w.phase === 'base' || w.phase === 'development'
+          ? 2
+          : w.phase === 'specific' || w.firstTaper
+            ? 1
+            : 0
   const lastStrength = addDays(raceDay, -(RULES.noStrengthDays + 1))
   const hardDay = (d: Day) => runs.some((r) => r.day === d && HARD_KINDS.has(r.kind))
   // Jamais la veille d'une sortie longue ou d'une séance de qualité.
@@ -744,8 +771,23 @@ export function generatePlan(p: MarathonProfile, weightKg: number | null, done: 
         longKm: round05(sick ? wLong * factor : Math.max(RULES.minLongKm, wLong * factor)),
       }
       const longest = i <= current ? monthLongest(wStart) : 0
+      // Mode reprise : 3 semaines douces (moins de km, sortie longue courte), quelle que soit la progression prévue.
+      const r = p.reprise ? Math.floor(daysBetween(weekStart(p.reprise), wStart) / 7) : -1
+      if (r >= 0 && r < RULES.repriseKm.length) {
+        Object.assign(shape, {
+          reprise: r,
+          test: false,
+          // Volumes fixes, choisis : ni la progression prévue ni les semaines manquées ne les changent (course-marche : le plus bas).
+          km: walkRun ? Math.min(shape.km, RULES.repriseKm[r]) : RULES.repriseKm[r],
+          longKm: walkRun ? Math.min(shape.longKm, RULES.repriseLong[r]) : RULES.repriseLong[r],
+        })
+        if (i === current)
+          alerts.push(
+            `Reprise : semaine ${r + 1} sur ${RULES.repriseKm.length}. Moins de km, ${r < 2 ? 'pas de séance dure, ' : ''}salle légère : le corps reprend l’habitude.`,
+          )
+      }
       if (longest > 0) {
-        const cap = Math.max(RULES.minLongKm, round05(longest * RULES.spikeMax))
+        const cap = Math.max(shape.reprise !== undefined ? 0 : RULES.minLongKm, round05(longest * RULES.spikeMax))
         if (shape.longKm > cap) {
           shape.longMax = cap
           if (i === current)
@@ -755,11 +797,17 @@ export function generatePlan(p: MarathonProfile, weightKg: number | null, done: 
         }
       }
     }
+    // Pause muscu (blessure) : aucune muscu la semaine où elle compte, affûtage compris.
+    if (strengthPausedOn(p, addDays(wStart, 6)) || strengthPausedOn(p, wStart)) shape.noStrength = true
     const { runs, strength } = weekSessions(shape, ctx)
     // Le volume prévu est celui des sorties réellement placées (jours disponibles, footings plafonnés).
     const km = Math.round(runs.reduce((s, r) => s + r.km, 0) * 10) / 10
     const longKm = Math.max(0, ...runs.filter((r) => r.kind === 'long').map((r) => r.km))
-    if (phase !== 'taper' && !deload && !sick) {
+    // Reprise : la suite part de la dernière semaine de reprise (15 km), +10 % par semaine, même une semaine allégée.
+    if (shape.reprise !== undefined) {
+      build = km
+      if (longKm > 0) long = longKm
+    } else if (phase !== 'taper' && !deload && !sick) {
       // La suite progresse depuis ce qui est vraiment prévu (jours disponibles, footings plafonnés).
       // Une semaine raccourcie par des jours indisponibles ne fait pas baisser la suite.
       const limited = (p.offDays ?? []).some((d) => d >= wStart && d <= addDays(wStart, 6))
@@ -767,6 +815,8 @@ export function generatePlan(p: MarathonProfile, weightKg: number | null, done: 
       if (!frozen && !limited && shape.longMax === undefined) build = Math.min(build, km)
       // La suite de la sortie longue part de celle vraiment prévue (raccourcie pour les footings, ou plafonnée) : +10 % au plus.
       if (longKm > 0) long = Math.min(long, longKm)
+    }
+    if (phase !== 'taper' && !deload && !sick) {
       topKm = Math.max(topKm, km)
       if (i <= peakWeek || peakWeek < 0) topLong = Math.max(topLong, longKm)
     }
@@ -780,8 +830,10 @@ export function generatePlan(p: MarathonProfile, weightKg: number | null, done: 
       km,
       longKm,
       runs,
-      strength,
+      strength: shape.reprise !== undefined ? strength.map((s) => ({ ...s, light: true })) : strength,
       doneKm: i <= current ? Math.round((did?.km ?? 0) * 10) / 10 : null,
+      ...(shape.reprise !== undefined ? { reprise: shape.reprise } : {}),
+      ...(shape.noStrength ? { noStrength: true } : {}),
     })
   }
   if (current >= 0 && current < n && weeks[current].sick) alerts.push('Semaine déclarée malade : elle est allégée, sans séance dure ni renfo.')
