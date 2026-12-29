@@ -50,7 +50,7 @@ export function toMuscu(p: Program): MuscuProgram {
 
 /** Nombre de séances de muscu voulues dans la semaine. */
 function wanted(w: PlanWeek, rotationSize: number): number {
-  if (w.sick) return 0
+  if (w.sick || w.noStrength) return 0
   // Reprise (lot 39) : 1 séance la 1re semaine, 2 ensuite, légères.
   if (w.reprise !== undefined) return Math.min(rotationSize, w.reprise === 0 ? 1 : 2)
   if (w.phase === 'taper') return w.strength.length > 0 ? 1 : 0

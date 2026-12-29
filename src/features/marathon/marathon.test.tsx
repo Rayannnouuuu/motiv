@@ -214,6 +214,18 @@ describe('plan', () => {
     expect(actions.setCommando).toHaveBeenCalledWith(true)
   })
 
+  test('pause muscu (blessure) : un interrupteur dans Plan ; coupée, la date de fin est gardée', async () => {
+    const { actions, unmount } = render(<WeekPage />, '/plan', '/plan', base)
+    await userEvent.click(screen.getByRole('switch', { name: /^Pause muscu \(blessure\)/ }))
+    expect(actions.saveMarathon).toHaveBeenCalledWith({ ...base, strengthPause: { from: TODAY } })
+    unmount()
+    const on = render(<WeekPage />, '/plan', '/plan', { ...base, strengthPause: { from: '2026-10-19' } })
+    const toggle = screen.getByRole('switch', { name: /^Pause muscu \(blessure\)/ })
+    expect(toggle).toBeChecked()
+    await userEvent.click(toggle)
+    expect(on.actions.saveMarathon).toHaveBeenCalledWith({ ...base, strengthPause: { from: '2026-10-19', to: TODAY } })
+  })
+
   test('mode reprise : un interrupteur dans Plan ; activé, la semaine de reprise en cours', async () => {
     const { actions } = render(<WeekPage />, '/plan', '/plan', base)
     await userEvent.click(screen.getByRole('switch', { name: /^Mode reprise/ }))

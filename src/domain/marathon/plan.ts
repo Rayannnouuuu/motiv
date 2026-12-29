@@ -7,7 +7,7 @@ import type { Day } from '../types'
 import { paces, typicalPace, type PaceKind, type Paces } from './paces'
 import { commandoRun } from './commando'
 import { RUNNER_TEMPLATE_ID } from './strength'
-import { isCautious, RACE_KM, runnerLevel, weekdayOf, type MarathonProfile, type RaceKind, type RunnerLevel, type Weekday } from './profile'
+import { isCautious, RACE_KM, runnerLevel, strengthPausedOn, weekdayOf, type MarathonProfile, type RaceKind, type RunnerLevel, type Weekday } from './profile'
 
 export type Phase = 'base' | 'development' | 'specific' | 'taper'
 export type RunKind =
@@ -80,6 +80,8 @@ export interface PlanWeek {
   doneKm: number | null
   /** Semaine de reprise : 0, 1 ou 2 (lot 39) ; absente hors reprise. */
   reprise?: number
+  /** Pause muscu (blessure, lot 39) : pas de muscu cette semaine, ni ateliers qui chargent les poignets. */
+  noStrength?: boolean
 }
 
 /** Une sortie faite (séance sport avec le mouvement « course »). */
@@ -223,6 +225,8 @@ interface WeekShape {
   longMax?: number
   /** Semaine de reprise : 0, 1 ou 2 (lot 39). */
   reprise?: number
+  /** Pause muscu (blessure, lot 39) : aucune séance de muscu. */
+  noStrength?: boolean
   start: Day
   phase: Phase
   deload: boolean
@@ -593,7 +597,7 @@ function weekSessions(w: WeekShape, c: Ctx): { runs: PlannedRun[]; strength: Pla
 
   // Renfo : 2 en base et développement, 1 en spécifique, 1 légère au début de l'affûtage, aucune les 10 derniers jours.
   const want =
-    w.sick || w.reprise === 0
+    w.sick || w.noStrength || w.reprise === 0
       ? 0
       : w.reprise !== undefined
         ? 1
@@ -793,6 +797,8 @@ export function generatePlan(p: MarathonProfile, weightKg: number | null, done: 
         }
       }
     }
+    // Pause muscu (blessure) : aucune muscu la semaine où elle compte, affûtage compris.
+    if (strengthPausedOn(p, addDays(wStart, 6)) || strengthPausedOn(p, wStart)) shape.noStrength = true
     const { runs, strength } = weekSessions(shape, ctx)
     // Le volume prévu est celui des sorties réellement placées (jours disponibles, footings plafonnés).
     const km = Math.round(runs.reduce((s, r) => s + r.km, 0) * 10) / 10
@@ -827,6 +833,7 @@ export function generatePlan(p: MarathonProfile, weightKg: number | null, done: 
       strength: shape.reprise !== undefined ? strength.map((s) => ({ ...s, light: true })) : strength,
       doneKm: i <= current ? Math.round((did?.km ?? 0) * 10) / 10 : null,
       ...(shape.reprise !== undefined ? { reprise: shape.reprise } : {}),
+      ...(shape.noStrength ? { noStrength: true } : {}),
     })
   }
   if (current >= 0 && current < n && weeks[current].sick) alerts.push('Semaine déclarée malade : elle est allégée, sans séance dure ni renfo.')

@@ -79,4 +79,15 @@ describe('défi du mois', () => {
     ])
     expect(monthlyResults(ctx({ sickWeeks: ['2027-01-11'] }), '2027-02-10')[1].status).toBe('excused')
   })
+
+  test('pause muscu (blessure) : un défi de muscu raté ne coûte rien ; les autres, si', () => {
+    const pause = { from: '2026-12-28' }
+    // Décembre : 50 000 pas → raté ; janvier : 200 pompes (muscu) → excusé ; février : 15 km (course) → raté.
+    expect(monthlyResults(ctx({ strengthPause: pause }), '2027-03-10').map((r) => [r.month, r.status])).toEqual([
+      ['2026-12', 'failed'],
+      ['2027-01', 'excused'],
+      ['2027-02', 'failed'],
+      ['2027-03', 'current'],
+    ])
+  })
 })

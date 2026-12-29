@@ -59,7 +59,13 @@ export interface MarathonProfile {
   offDays?: Day[]
   /** Mode reprise (lot 39) : le lundi où il a commencé ; 3 semaines douces. Facultatif : pas de migration. */
   reprise?: Day
+  /** Pause muscu (blessure, lot 39) : depuis quand, et jusqu'à quand une fois coupée. Facultatif : pas de migration. */
+  strengthPause?: { from: Day; to?: Day }
 }
+
+/** La muscu est-elle en pause ce jour-là (blessure) ? */
+export const strengthPausedOn = (p: Pick<MarathonProfile, 'strengthPause'>, day: Day) =>
+  p.strengthPause !== undefined && day >= p.strengthPause.from && (p.strengthPause.to === undefined || day < p.strengthPause.to)
 
 export type RunnerLevel = 'experienced' | 'regular' | 'beginner'
 

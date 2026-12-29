@@ -92,3 +92,21 @@ describe('programme Commando en reprise (lot 39)', () => {
     expect(ateliers.segments.filter((s) => s.pace === 'station')).toHaveLength(3)
   })
 })
+
+describe('pause muscu (blessure, lot 39)', () => {
+  const paused = commandoPlan(generatePlan(commandoProfile({ ...m, strengthPause: { from: TODAY } }), 75, [], TODAY), m.race.day)
+
+  test('plus aucune séance de salle, et des ateliers sans les mains', () => {
+    for (const w of paused.weeks) expect(w.strength).toEqual([])
+    const ateliers = paused.weeks[0].runs.find((r) => r.kind === 'commando')!
+    expect(ateliers.segments.find((s) => s.pace === 'station')!.label).toMatch(/fentes · \d+ squats · \d+ squats sautés · \d+ s de chaise contre un mur$/)
+    expect(ateliers.detail).not.toMatch(/pompes|burpees|gainage/)
+  })
+
+  test('coupée : la salle revient à partir de la semaine où elle est coupée', () => {
+    const until = addDays(TODAY, 28)
+    const back = commandoPlan(generatePlan(commandoProfile({ ...m, strengthPause: { from: TODAY, to: until } }), 75, [], TODAY), m.race.day)
+    expect(back.weeks[0].strength).toEqual([])
+    expect(back.weeks.find((w) => w.start === until)!.strength.length).toBeGreaterThan(0)
+  })
+})
